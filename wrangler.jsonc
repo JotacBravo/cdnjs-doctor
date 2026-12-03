@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cdnjs-doctor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    // Once a day at 06:00 UTC. See docs/decisions.md.
+    "crons": ["0 6 * * *"]
+  }
+}
