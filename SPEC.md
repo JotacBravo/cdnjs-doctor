@@ -2,7 +2,7 @@
 
 ## 1. Problem
 
-cdnjs keeps ~4,600 libraries up to date through an auto-update bot driven by the
+cdnjs keeps about 5,900 libraries up to date through an auto-update bot driven by the
 JSON configs in `cdnjs/packages` (`packages/<first-letter>/<name>.json`).
 When a library stops updating, nobody notices until a user opens an
 "Update Request" issue, sometimes months later. Causes confirmed in real issues:
@@ -45,7 +45,7 @@ shows the evidence it is based on.
 
 | Source | Used for | Open questions |
 |---|---|---|
-| `cdnjs/packages` repo tarball (codeload.github.com) | autoupdate config: `source`, `target`, `fileMap`, `ignoreVersions` | size, download time inside a Worker |
+| `cdnjs/packages` repo tarball (codeload.github.com) | autoupdate config: `source`, `target`, `fileMap`, `ignoreVersions` | answered: 0.8 MB gzipped, 9.7 MB of tar, supports ETag/304 (docs/decisions.md, 17) |
 | `api.cdnjs.com/libraries/<name>?fields=...` | versions currently published on cdnjs | exact field names, cache headers, polite rate |
 | `registry.npmjs.org/<pkg>` | upstream versions, `dist-tags`, `deprecated`, publish `time` | abbreviated vs full packument (`time` is only in the full one) |
 | GitHub tags API | upstream versions for `source: git` | rate limit (5,000 req/h with a token) |

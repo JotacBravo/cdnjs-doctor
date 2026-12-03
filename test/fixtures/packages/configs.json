@@ -1,0 +1,303 @@
+{
+  "commit": "4a213a38a20b28bd9dcc9d61a65ed82ee44e1023",
+  "source": "https://codeload.github.com/cdnjs/packages/tar.gz/refs/heads/master",
+  "fetched": "2026-12-03",
+  "files": {
+    "packages/1/1140.json": {
+      "name": "1140",
+      "filename": "1140.min.css",
+      "description": "The 1140 grid fits perfectly into a 1280 monitor. On smaller monitors it becomes fluid and adapts to the width of the browser.",
+      "homepage": "http://cssgrid.net/",
+      "keywords": [
+        "1140"
+      ],
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/andytlr/cssgrid.git"
+      },
+      "authors": [
+        {
+          "name": "andytlr"
+        }
+      ]
+    },
+    "packages/c/canvasXpress.json": {
+      "name": "canvasXpress",
+      "filename": "canvasXpress.min.js",
+      "description": "A package to create visualizations in CanvasXpress",
+      "homepage": "http://canvasxpress.org/html/index.html",
+      "keywords": [
+        "canvas",
+        "visualization",
+        "scientific",
+        "interface",
+        "sorted",
+        "grouped",
+        "transposed",
+        "transformed",
+        "clustered"
+      ],
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/neuhausi/canvasXpress"
+      },
+      "autoupdate": {
+        "source": "git",
+        "target": "git://github.com/neuhausi/canvasXpress.git",
+        "fileMap": [
+          {
+            "basePath": "inst/htmlwidgets/lib/canvasXpress",
+            "files": [
+              "canvasXpress*.+(js|css|map)"
+            ]
+          }
+        ]
+      },
+      "license": "GPL-3.0",
+      "authors": [
+        {
+          "name": "Isaac Neuhaus",
+          "email": "imnphd@gmail.com"
+        }
+      ]
+    },
+    "packages/c/codemirror.json": {
+      "name": "codemirror",
+      "filename": "codemirror.min.js",
+      "description": "In-browser code editing made bearable",
+      "keywords": [
+        "JavaScript",
+        "CodeMirror",
+        "Editor"
+      ],
+      "homepage": "http://codemirror.net",
+      "repository": {
+        "type": "git",
+        "url": "https://code.haverbeke.berlin/codemirror/codemirror5.git"
+      },
+      "license": "MIT",
+      "autoupdate": {
+        "source": "npm",
+        "target": "codemirror",
+        "fileMap": [
+          {
+            "basePath": "lib",
+            "files": [
+              "*.+(js|css)"
+            ]
+          },
+          {
+            "basePath": "",
+            "files": [
+              "+(keymap|mode|theme)/*.+(js|css)",
+              "+(addon|mode)/*/!(*_test).+(js|css)"
+            ]
+          }
+        ],
+        "ignoreVersions": [
+          "3.11.01",
+          "3.12.00"
+        ]
+      }
+    },
+    "packages/h/halfmoon.json": {
+      "name": "Halfmoon",
+      "filename": "css/halfmoon.min.css",
+      "description": "Front-end framework with a built-in dark mode and full customizability using CSS variables; great for building dashboards and tools.",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/halfmoonui/halfmoon.git"
+      },
+      "homepage": "https://www.gethalfmoon.com/",
+      "keywords": [
+        "css",
+        "responsive",
+        "front-end",
+        "framework",
+        "web",
+        "bootstrap-alternative"
+      ],
+      "license": "MIT",
+      "autoupdate": {
+        "source": "git",
+        "target": "git://github.com/halfmoonui/halfmoon.git",
+        "fileMap": [
+          {
+            "basePath": "",
+            "files": [
+              "js/*.js",
+              "css/*.css"
+            ]
+          }
+        ]
+      },
+      "authors": [
+        {
+          "name": "ProgrammerDim",
+          "email": "dimitritouli@gmail.com"
+        }
+      ]
+    },
+    "packages/m/mermaid.json": {
+      "name": "mermaid",
+      "filename": "mermaid.min.js",
+      "description": "Markdownish syntax for generating flowcharts, sequence diagrams, class diagrams and gantt charts.",
+      "keywords": [
+        "diagram",
+        "markdown",
+        "flowchart",
+        "sequence diagram",
+        "gantt",
+        "class diagram",
+        "git graph"
+      ],
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/knsv/mermaid"
+      },
+      "license": "MIT",
+      "autoupdate": {
+        "source": "npm",
+        "target": "mermaid",
+        "fileMap": [
+          {
+            "basePath": "dist",
+            "files": [
+              "**/!(*.html)"
+            ]
+          }
+        ]
+      },
+      "authors": [
+        {
+          "name": "Knut Sveidqvist"
+        }
+      ]
+    },
+    "packages/s/Sortable.json": {
+      "name": "Sortable",
+      "filename": "Sortable.min.js",
+      "homepage": "http://rubaxa.github.io/Sortable/",
+      "description": "Minimalist JavaScript library for reorderable drag-and-drop lists on modern browsers and touch devices. No jQuery. Supports AngularJS and any CSS library, e.g. Bootstrap.",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/rubaxa/Sortable.git"
+      },
+      "keywords": [
+        "sortable",
+        "reorder",
+        "drag"
+      ],
+      "license": "MIT",
+      "autoupdate": {
+        "source": "git",
+        "target": "git://github.com/rubaxa/Sortable.git",
+        "fileMap": [
+          {
+            "basePath": "",
+            "files": [
+              "Sortable.min.js",
+              "Sortable.js"
+            ]
+          }
+        ]
+      },
+      "authors": [
+        {
+          "name": "Konstantin Lebedev",
+          "email": "ibnRubaXa@gmail.com"
+        }
+      ]
+    },
+    "packages/s/sortable.json": {
+      "filename": "js/sortable.min.js",
+      "name": "sortable",
+      "description": "The simplest, most elegant way to sort a table.",
+      "keywords": [
+        "sortable"
+      ],
+      "homepage": "http://github.hubspot.com/sortable/",
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/HubSpot/sortable.git"
+      },
+      "autoupdate": {
+        "source": "git",
+        "target": "git://github.com/HubSpot/sortable.git",
+        "fileMap": [
+          {
+            "basePath": "",
+            "files": [
+              "css/**/sortable*",
+              "js/**/sortable*"
+            ]
+          }
+        ]
+      },
+      "authors": [
+        {
+          "name": "Adam Schwartz",
+          "email": "adam.flynn.schwartz@gmail.com"
+        }
+      ]
+    },
+    "packages/t/Turf.js.json": {
+      "name": "Turf.js",
+      "description": "a node.js library for performing geospatial operations with geojson",
+      "filename": "turf.min.js",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/turfjs/turf.git"
+      },
+      "keywords": [
+        "gis",
+        "geo",
+        "geojs",
+        "geospatial",
+        "geography",
+        "geometry",
+        "map",
+        "contour",
+        "centroid",
+        "tin",
+        "extent",
+        "geojson",
+        "grid",
+        "polygon",
+        "line",
+        "point",
+        "area",
+        "analysis",
+        "statistics",
+        "stats",
+        "midpoint",
+        "plane",
+        "quantile",
+        "jenks",
+        "sample"
+      ],
+      "license": "MIT",
+      "autoupdate": {
+        "source": "npm",
+        "target": "@turf/turf",
+        "fileMap": [
+          {
+            "basePath": "",
+            "files": [
+              "turf.+(js|min.js)?(.map)"
+            ]
+          }
+        ],
+        "ignoreVersions": [
+          "0.0.4[3-6]"
+        ]
+      },
+      "authors": [
+        {
+          "name": "morganherlocker"
+        }
+      ]
+    }
+  }
+}

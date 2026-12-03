@@ -100,7 +100,7 @@ still behaves that way. When only some missing releases fit it, the result is
 `UNKNOWN`, with the ones that fit listed as evidence (mermaid on 2026-09-26,
 where the real cause was the file limit).
 
-## 12. `ignoreVersions` read as full-string regex (to confirm)
+## 12. `ignoreVersions` read as full-string regex (replaced by 15)
 
 Configs have entries like `"0.0.4[3-6]"` (Turf.js), which works as a regex or
 a glob. I treat each entry as an anchored regex, and as a literal string if it
@@ -139,3 +139,62 @@ once a day, being down until the next month is better than an open-ended bill.
 
 Not confirmed in the docs: whether `limits.cpu_ms` also applies to Durable
 Object alarms. The per-run caps in code don't depend on it.
+
+## 15. `ignoreVersions` entries are globs
+
+Reading all 252 `ignoreVersions` entries in cdnjs/packages settled entry 12:
+107 use glob syntax (`*-alpha*`, `0.[0-7].*`, `*-*`). As regexes most of them
+were invalid and fell back to a literal match, so they never matched anything.
+Now each entry is converted to an anchored regex: `*` and `?` as wildcards,
+`[...]` and `[!...]` as character classes, everything else literal (so
+`1.0.0+20131229` keeps its `+`). All 252 real entries convert. Still not
+confirmed which glob library the bot uses; extglob or brace syntax would
+behave differently, but no current entry uses it.
+
+## 16. HTTP: injected fetch, a subrequest budget, no jitter
+
+Every source takes an `HttpClient` with its own `fetch`, so tests pass a fake
+one instead of adding a mocking library (the plugin docs point to
+`@msw/cloudflare`). Each attempt, retries included, takes one unit from a
+`SubrequestBudget` and throws once it's used up (SPEC §10).
+
+Retries: 429 and 5xx, up to 3, waiting 0.5 s, 1 s, 2 s. `Retry-After` is
+honoured in its seconds form only, since the date form needs the clock; a
+`Retry-After` above 30 s ends the request instead of holding the invocation.
+No jitter: there's a single coordinator, so no crowd of clients to spread out.
+
+## 17. Packages tarball: own tar reader, ETag, size cap
+
+`DecompressionStream("gzip")` handles the gzip layer. The tar format codeload
+produces is simple (ustar headers, a pax global header with the commit id,
+paths under 100 characters), so `src/packages/tar.ts` reads it in about 100
+lines instead of adding a dependency. It checks header checksums and also
+handles pax and GNU long names in case a long path ever appears.
+
+codeload answers `If-None-Match` with 304, so the coordinator keeps the ETag
+and an unchanged repo costs one request and no body. Decompression stops past
+64 MB (the tar is 9.7 MB; Workers have 128 MB per isolate).
+
+Measured against the real tarball: 5,925 configs with `autoupdate`, 347
+without, no parse errors.
+
+## 18. A library is keyed by its config's `name`, case-sensitive
+
+The cdnjs API looks libraries up by the `name` field, not the file name
+(`packages/h/halfmoon.json` is `Halfmoon`; `/libraries/halfmoon` is a 404).
+11 configs have a name that differs from the file name, and three pairs differ
+only in case and are different libraries: `Sortable` (rubaxa) and `sortable`
+(HubSpot), `SimpleLightbox` and `simplelightbox`, `jquery-scrollTo` and
+`jquery-scrollto`. Anything that stores libraries must compare names
+case-sensitively.
+
+This is also why a first count on macOS gave 5,922 instead of 5,925: extracting
+the tarball on a case-insensitive filesystem overwrote one file of each pair.
+
+## 19. Package fixtures as one JSON file, tars built in tests
+
+The real configs used in tests live in `test/fixtures/packages/configs.json`
+(path to config), since `Sortable.json` and `sortable.json` can't sit in the
+same folder on macOS. Tests build the tar with a small writer in
+`test/helpers/tar.ts` and gzip it with `CompressionStream`. The Vitest plugin
+docs don't say how to load binary fixture files, and this avoids the question.
