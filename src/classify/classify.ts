@@ -200,18 +200,37 @@ function oldestValid(versions: string[]): string | undefined {
 }
 
 /**
- * Patterns are matched as full-string regular expressions; a pattern that
- * isn't a valid regex is compared literally. How the bot reads these is still
- * to be confirmed (docs/decisions.md).
+ * `ignoreVersions` entries are globs (`*-alpha*`, `0.[0-7].*`), matched
+ * against the whole version. Which glob library the bot uses is not confirmed
+ * (docs/decisions.md); this covers `*`, `?`, `[...]` and `[!...]`.
  */
 export function isIgnored(version: string, patterns: string[] = []): boolean {
-  return patterns.some((p) => {
-    try {
-      return new RegExp(`^(?:${p})$`).test(version);
-    } catch {
-      return p === version;
+  return patterns.some((p) => globToRegExp(p)?.test(version) ?? p === version);
+}
+
+/** Returns null when the pattern can't become a valid regex (e.g. `[z-a]`). */
+export function globToRegExp(glob: string): RegExp | null {
+  let source = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob.charAt(i);
+    const classEnd = c === "[" ? glob.indexOf("]", i + 1) : -1;
+    if (c === "*") {
+      source += ".*";
+    } else if (c === "?") {
+      source += ".";
+    } else if (classEnd > i + 1) {
+      const body = glob.slice(i + 1, classEnd).replace(/\\/g, "\\\\");
+      source += body.startsWith("!") ? `[^${body.slice(1)}]` : `[${body}]`;
+      i = classEnd;
+    } else {
+      source += c.replace(/[.+^${}()|[\]\\/]/g, "\\$&");
     }
-  });
+  }
+  try {
+    return new RegExp(`^${source}$`);
+  } catch {
+    return null;
+  }
 }
 
 function firstCdnjsVersionPublishedAfter(

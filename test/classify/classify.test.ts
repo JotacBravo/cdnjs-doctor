@@ -150,7 +150,7 @@ describe("rules", () => {
       { latest: "1.2.0", versions: ["1.0.0", "1.2.0"] },
       { found: true, latest: "1.2.0", versions: [v("1.0.0", 100), v("1.1.0", 90), v("1.2.0", 10)] },
       "UP_TO_DATE",
-      { ...npm, ignoreVersions: ["1\\.1\\.0"] },
+      { ...npm, ignoreVersions: ["1.1.0"] },
     );
     expect(d.evidence.join("\n")).toContain("ignored by config: 1.1.0");
   });
@@ -245,14 +245,37 @@ describe("rules", () => {
   });
 });
 
+// Patterns taken from real cdnjs/packages configs: they are globs, not regexes.
 describe("isIgnored", () => {
-  it("matches full-string regexes", () => {
-    expect(isIgnored("0.0.44", ["0.0.4[3-6]"])).toBe(true);
-    expect(isIgnored("0.0.47", ["0.0.4[3-6]"])).toBe(false);
-    expect(isIgnored("10.0.44", ["0.0.4[3-6]"])).toBe(false);
+  it.each([
+    ["0.0.4[3-6]", "0.0.44", true],
+    ["0.0.4[3-6]", "0.0.47", false],
+    ["0.0.4[3-6]", "10.0.44", false],
+    ["*-alpha*", "2.0.0-alpha.3", true],
+    ["*-alpha*", "2.0.0", false],
+    ["*-*", "1.0.0-rc.1", true],
+    ["*-*", "1.0.0", false],
+    ["0.*", "0.5.0", true],
+    ["0.*", "05.0.0", false],
+    ["1.0.[0-1]", "1.0.1", true],
+    ["1.0.[0-1]", "1x0x1", false],
+    ["0.[0-7].*", "0.7.12", true],
+    ["0.[0-7].*", "0.8.0", false],
+    ["1.3.0-beta.?", "1.3.0-beta.2", true],
+    ["1.3.0-beta.?", "1.3.0-beta.10", false],
+    ["v.1*", "v.12", true],
+    ["3.12.00", "3.12.00", true],
+    ["3.12.00", "3.12.0", false],
+  ])("%j against %s -> %s", (pattern, version, expected) => {
+    expect(isIgnored(version, [pattern])).toBe(expected);
   });
 
-  it("falls back to literal match for invalid regexes", () => {
-    expect(isIgnored("1.0.0(", ["1.0.0("])).toBe(true);
+  it("supports negated character classes", () => {
+    expect(isIgnored("1.0.5", ["1.0.[!0-4]"])).toBe(true);
+    expect(isIgnored("1.0.3", ["1.0.[!0-4]"])).toBe(false);
+  });
+
+  it("matches nothing without patterns", () => {
+    expect(isIgnored("1.0.0")).toBe(false);
   });
 });
