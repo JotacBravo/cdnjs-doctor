@@ -4,8 +4,8 @@ import type { Upstream } from "../classify/types";
 import type { LibraryConfig } from "../packages/parse";
 import { fetchCdnjsLibrary } from "../sources/cdnjs";
 import { fetchGitTags, UnsupportedSourceError } from "../sources/github";
-import { BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
-import { fetchNpmPackage } from "../sources/npm";
+import { BodyTooLargeError, BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
+import { fetchNpmPackage, MAX_NPM_BYTES } from "../sources/npm";
 import type { CachedUpstream, CheckError, CheckResult, RunDeps, Source } from "./types";
 
 /** Subrequests a library can need in the best case: cdnjs plus one upstream. */
@@ -26,17 +26,22 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
 
     let upstream: Upstream;
     let cacheUpdate: { key: string; value: CachedUpstream } | undefined;
+    const notes: string[] = [];
     if (autoupdate.source === "npm") {
       source = "npm";
       const key = `npm:${autoupdate.target}`;
       const cached = deps.cache.get(key);
-      const result = await fetchNpmPackage(deps.http, autoupdate.target, cached?.etag);
+      const maxBytes = deps.maxNpmBytes ?? MAX_NPM_BYTES;
+      const result = await fetchNpmPackage(deps.http, autoupdate.target, cached?.etag, maxBytes);
       if (result.status === "not_modified") {
         if (cached === undefined) throw new InvalidResponseError(autoupdate.target, "304 without a cached copy");
         upstream = cached.upstream;
       } else {
         upstream = result.upstream;
         if (result.etag !== null) cacheUpdate = { key, value: { etag: result.etag, upstream } };
+        if (result.abbreviated === true) {
+          notes.push(`npm document is over ${String(maxBytes)} bytes; read the abbreviated one, which has no publish times`);
+        }
       }
     } else {
       source = "github";
@@ -46,10 +51,11 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
       upstream = await fetchGitTags(deps.http, deps.githubToken, autoupdate.target);
     }
 
+    const diagnosis = classify(autoupdate, cdnjs, upstream, deps.now);
     return {
       name,
       status: "ok",
-      diagnosis: classify(autoupdate, cdnjs, upstream, deps.now),
+      diagnosis: { ...diagnosis, evidence: [...diagnosis.evidence, ...notes] },
       cdnjsLatest: cdnjs.latest,
       upstreamLatest: upstreamLatest(upstream),
       ...(cacheUpdate === undefined ? {} : { cacheUpdate }),
@@ -77,6 +83,7 @@ export function toCheckError(error: unknown, source: Source): CheckError {
     return { source, errorClass: error.status >= 500 ? "http_5xx" : "http_4xx", message };
   }
   if (error instanceof InvalidResponseError) return { source, errorClass: "invalid_response", message };
+  if (error instanceof BodyTooLargeError) return { source, errorClass: "too_large", message };
   if (error instanceof UnsupportedSourceError) return { source, errorClass: "unsupported_source", message };
   // A JSON body that doesn't parse surfaces as a SyntaxError from response.json().
   if (error instanceof SyntaxError) return { source, errorClass: "invalid_response", message };

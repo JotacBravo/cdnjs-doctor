@@ -1,4 +1,4 @@
-import { request, HttpError, type HttpClient } from "./http";
+import { BodyTooLargeError, HttpError, readCapped, request, type HttpClient } from "./http";
 
 export const PACKAGES_TARBALL_URL = "https://codeload.github.com/cdnjs/packages/tar.gz/refs/heads/master";
 
@@ -41,29 +41,11 @@ export async function fetchPackagesTarball(
     throw new HttpError(PACKAGES_TARBALL_URL, response.status, 1);
   }
 
-  const tar = await readCapped(response.body.pipeThrough(new DecompressionStream("gzip")), maxBytes);
-  return { status: "ok", etag: response.headers.get("etag"), tar };
-}
-
-async function readCapped(stream: ReadableStream<Uint8Array>, maxBytes: number): Promise<Uint8Array> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > maxBytes) {
-      await reader.cancel();
-      throw new TarballTooLargeError(maxBytes);
-    }
-    chunks.push(value);
+  try {
+    const tar = await readCapped(response.body.pipeThrough(new DecompressionStream("gzip")), maxBytes, PACKAGES_TARBALL_URL);
+    return { status: "ok", etag: response.headers.get("etag"), tar };
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) throw new TarballTooLargeError(maxBytes);
+    throw error;
   }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
 }

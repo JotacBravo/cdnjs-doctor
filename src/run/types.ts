@@ -10,6 +10,8 @@ export type ErrorClass =
   | "timeout"
   | "network"
   | "invalid_response"
+  | "too_large"
+  | "crashed"
   | "unsupported_source"
   | "no_token"
   | "internal";
@@ -37,6 +39,8 @@ export interface RunDeps {
   now: number;
   githubToken: string | undefined;
   cache: UpstreamCache;
+  /** Cap on an npm document; see MAX_NPM_BYTES. */
+  maxNpmBytes?: number;
 }
 
 export type CheckResult =

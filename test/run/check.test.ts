@@ -136,6 +136,30 @@ describe("checkLibrary", () => {
     });
   });
 
+  it("says in the evidence when npm only gave the abbreviated document", async () => {
+    const big = { ...npmCodemirror, body: { ...npmCodemirror.body, padding: "x".repeat(5000) } };
+    const abbreviated = { status: 200, body: { "dist-tags": { latest: "6.0.2" }, versions: { "6.0.2": {}, "6.65.7": { deprecated: "mis-tagged" } } } };
+    const { fetch } = router({
+      [CDNJS]: cdnjsCodemirror,
+      [NPM]: ({ init }) => (new Headers(init?.headers).get("accept")?.includes("install-v1") ? abbreviated : big),
+    });
+    const result = await checkLibrary(codemirror, deps(fetch, { maxNpmBytes: 2000 }));
+
+    expect(result).toMatchObject({ status: "ok", diagnosis: { category: "MISTAGGED_VERSION" } });
+    expect(result.status === "ok" && result.diagnosis.evidence.at(-1)).toMatch(/over 2000 bytes.*no publish times/);
+    expect(result.status === "ok" && result.cacheUpdate).toBe(undefined);
+  });
+
+  it("reports too_large when even the abbreviated npm document is too big", async () => {
+    const big = { status: 200, body: { padding: "x".repeat(5000) } };
+    const { fetch } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: big });
+
+    expect(await checkLibrary(codemirror, deps(fetch, { maxNpmBytes: 2000 }))).toMatchObject({
+      status: "error",
+      error: { source: "npm", errorClass: "too_large" },
+    });
+  });
+
   it("defers without any request when the budget can't cover a library", async () => {
     const { fetch, calls } = router({});
     expect(await checkLibrary(codemirror, deps(fetch, { budget: 1 }))).toEqual({ name: "codemirror", status: "deferred" });

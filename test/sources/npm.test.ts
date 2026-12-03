@@ -48,6 +48,47 @@ describe("fetchNpmPackage", () => {
   });
 });
 
+// Regression: handsontable's full npm document is 69 MB of JSON, which killed
+// the first real run (Workers have 128 MB per isolate).
+describe("fetchNpmPackage with a size cap", () => {
+  const full = {
+    "dist-tags": { latest: "2.0.0" },
+    versions: { "1.0.0": { readme: "x".repeat(400) }, "2.0.0": { readme: "x".repeat(400) } },
+    time: { "1.0.0": "2026-01-01T00:00:00Z", "2.0.0": "2026-06-01T00:00:00Z" },
+  };
+  const abbreviated = { "dist-tags": { latest: "2.0.0" }, versions: { "1.0.0": {}, "2.0.0": { deprecated: "old" } } };
+  const byAccept = (abbr: unknown) => (input: RequestInfo | URL, init?: RequestInit) => {
+    const accept = new Headers(init?.headers).get("accept") ?? "";
+    const body = accept.includes("install-v1") ? abbr : full;
+    return Promise.resolve(new Response(JSON.stringify(body), { headers: { etag: '"e"' } }));
+  };
+
+  it("falls back to the abbreviated document, which has no publish times", async () => {
+    const { client } = replay([]);
+    const result = await fetchNpmPackage({ ...client, fetch: byAccept(abbreviated) }, "big", undefined, 300);
+    if (result.status !== "ok" || !result.upstream.found) throw new Error("expected a package");
+
+    expect(result.abbreviated).toBe(true);
+    expect(result.etag).toBeNull();
+    expect(result.upstream.latest).toBe("2.0.0");
+    expect(result.upstream.versions).toEqual([{ version: "1.0.0" }, { version: "2.0.0", deprecated: "old" }]);
+  });
+
+  it("gives up when even the abbreviated document is over the cap", async () => {
+    const { client } = replay([]);
+    const huge = { ...abbreviated, padding: "x".repeat(1000) };
+    await expect(fetchNpmPackage({ ...client, fetch: byAccept(huge) }, "big", undefined, 300)).rejects.toMatchObject({
+      name: "BodyTooLargeError",
+    });
+  });
+
+  it("reads documents under the cap as before", async () => {
+    const { client } = replay([]);
+    const result = await fetchNpmPackage({ ...client, fetch: byAccept(abbreviated) }, "big", undefined, 10_000);
+    expect(result).toMatchObject({ status: "ok", etag: '"e"', abbreviated: false });
+  });
+});
+
 describe("toUpstream", () => {
   it("treats a fully unpublished package as not found", () => {
     const body = { name: "x", time: { created: "2020-01-01T00:00:00Z", unpublished: { time: "2021-01-01T00:00:00Z" } } };

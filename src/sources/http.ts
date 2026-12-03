@@ -144,3 +144,46 @@ function parseRetryAfter(value: string | null): number | null {
 export function readJson(response: Response): Promise<unknown> {
   return response.json<unknown>();
 }
+
+export class BodyTooLargeError extends Error {
+  constructor(readonly url: string, readonly limit: number) {
+    super(`${url}: body is larger than ${String(limit)} bytes`);
+    this.name = "BodyTooLargeError";
+  }
+}
+
+/**
+ * Reads a stream into memory, giving up once it passes `maxBytes`. Workers
+ * have 128 MB per isolate, and one npm document was 69 MB of JSON.
+ */
+export async function readCapped(stream: ReadableStream<Uint8Array>, maxBytes: number, url: string): Promise<Uint8Array> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new BodyTooLargeError(url, maxBytes);
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
+/** Reads a JSON body of at most `maxBytes`. Typed as unknown: callers validate the shape. */
+export async function readJsonCapped(response: Response, maxBytes: number, url: string): Promise<unknown> {
+  if (response.body === null) throw new InvalidResponseError(url, "empty body");
+  // Workers types `Response.body` as ReadableStream<any>; its chunks are bytes.
+  const body = response.body as ReadableStream<Uint8Array>;
+  const bytes = await readCapped(body, maxBytes, url);
+  return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+}

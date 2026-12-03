@@ -1,18 +1,36 @@
 import type { Upstream, UpstreamVersion } from "../classify/types";
-import { HttpError, InvalidResponseError, readJson, request, type HttpClient } from "./http";
+import { BodyTooLargeError, HttpError, InvalidResponseError, readJsonCapped, request, type HttpClient } from "./http";
 
 export const NPM_REGISTRY = "https://registry.npmjs.org";
 
+/**
+ * Largest npm document read into memory. Nearly all are well under 1 MB; the
+ * largest seen, handsontable, is 69 MB and doesn't fit in a 128 MB isolate.
+ */
+export const MAX_NPM_BYTES = 8 * 1024 * 1024;
+
 export type NpmResult =
   | { status: "not_modified" }
-  | { status: "ok"; etag: string | null; upstream: Upstream };
+  | {
+      status: "ok";
+      etag: string | null;
+      upstream: Upstream;
+      /** True when the full document was too large and the abbreviated one (no publish times) was used. */
+      abbreviated?: boolean;
+    };
 
 /**
  * Versions, publish times and deprecations of an npm package. Needs the full
- * packument: the abbreviated one has no `time`. With the ETag from the last
- * fetch, an unchanged package is a 304 with no body.
+ * document: the abbreviated one has no `time`. With the ETag from the last
+ * fetch, an unchanged package is a 304 with no body. A full document over
+ * `maxBytes` falls back to the abbreviated one.
  */
-export async function fetchNpmPackage(client: HttpClient, name: string, etag?: string): Promise<NpmResult> {
+export async function fetchNpmPackage(
+  client: HttpClient,
+  name: string,
+  etag?: string,
+  maxBytes = MAX_NPM_BYTES,
+): Promise<NpmResult> {
   const url = `${NPM_REGISTRY}/${encodePackageName(name)}`;
   const response = await request(client, url, {
     accept: "application/json",
@@ -32,8 +50,23 @@ export async function fetchNpmPackage(client: HttpClient, name: string, etag?: s
     throw new HttpError(url, response.status, 1);
   }
 
-  const upstream = toUpstream(await readJson(response), url);
-  return { status: "ok", etag: response.headers.get("etag"), upstream };
+  try {
+    const upstream = toUpstream(await readJsonCapped(response, maxBytes, url), url);
+    return { status: "ok", etag: response.headers.get("etag"), upstream, abbreviated: false };
+  } catch (error) {
+    if (!(error instanceof BodyTooLargeError)) throw error;
+  }
+
+  // The full document is too large: the abbreviated one has the versions and
+  // deprecations, not the times. Its ETag isn't kept, so tomorrow tries the
+  // full document again.
+  const short = await request(client, url, { accept: "application/vnd.npm.install-v1+json" });
+  if (!short.ok) {
+    await short.body?.cancel();
+    throw new HttpError(url, short.status, 1);
+  }
+  const upstream = toUpstream(await readJsonCapped(short, maxBytes, url), url);
+  return { status: "ok", etag: null, upstream, abbreviated: true };
 }
 
 /** "@scope/name" -> "@scope%2Fname", the form the registry expects. */
