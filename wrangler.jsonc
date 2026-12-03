@@ -16,8 +16,8 @@
   },
   "triggers": {
     // Once a day at 06:00 UTC. See docs/decisions.md.
-    // 18:30 is temporary, to rerun 2026-12-03 after its failed first run; remove after.
-    "crons": ["0 6 * * *", "30 18 * * *"]
+    // 22:00 is temporary, to rerun 2026-12-03 after it stalled; remove after.
+    "crons": ["0 6 * * *", "0 22 * * *"]
   },
   // Caps per invocation, well under the Paid defaults (30 s CPU, 10,000
   // subrequests). See "Cost limits" in SPEC.md.

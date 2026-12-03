@@ -20,6 +20,9 @@ const run: RunRow = {
   errors_npm: 2,
   errors_github: 3,
   note: null,
+  inflight: null,
+  suspects: null,
+  updated_at: 2,
 };
 
 function item(name: string, category: string, evidence: string) {

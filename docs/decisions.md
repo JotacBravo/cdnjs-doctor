@@ -364,3 +364,38 @@ was retried.
 again, which clears its partial results. Only the cron calls `startRun`, so
 this never loops on its own. Used once, with a temporary second cron at
 18:30 UTC, to rerun 2026-12-03 after the fix above.
+
+## 33. npm documents over 8 MB: use the abbreviated one
+
+The rerun of 2026-12-03 stopped at 3,250 of 5,921 libraries. One library in
+the next batch, handsontable, has a 69 MB npm document (5 MB gzipped); parsing
+it doesn't fit in a 128 MB isolate, so every attempt at that batch died before
+saving. The random sample in entry 22 had a maximum of 5.4 MB, which is why
+this wasn't caught earlier.
+
+Now a body is read with a cap (8 MB). Past it, the abbreviated document is
+used instead (4 MB for handsontable): it has versions, deprecations and
+`latest`, but no publish times, so only the time-based rules can't apply. The
+evidence says so. If even that is over the cap, the library is an error with
+class `too_large`. The ETag of an abbreviated read isn't cached, so the next
+day tries the full document again.
+
+## 34. A batch that kills the isolate is isolated, not retried blindly
+
+An out-of-memory or CPU kill can't be caught: the platform retries the alarm
+a few times and then gives up, which left the run "running" with no alarm.
+
+Before any request, a batch saves the names it is about to check
+(`runs.inflight`), and clears them when it saves its results. If an alarm finds
+`inflight` still set, the previous attempt died: those libraries become
+suspects and are checked one per alarm. A suspect that dies on its own is
+saved as an error with class `crashed`, and the run moves on. One crash costs
+at most one platform retry.
+
+## 35. Stalled runs are recovered by the next cron
+
+A run that is still `running` but made no progress for 3 hours is marked
+`failed` ("stalled") when the next run starts, instead of blocking every run
+after it. Progress is `runs.updated_at`, set by each alarm. New columns are
+added to the existing production table by `migrate()`, which tries each
+`ALTER TABLE` and ignores only "duplicate column".

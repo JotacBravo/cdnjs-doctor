@@ -18,7 +18,10 @@ CREATE TABLE IF NOT EXISTS runs (
   errors_cdnjs INTEGER NOT NULL DEFAULT 0,
   errors_npm INTEGER NOT NULL DEFAULT 0,
   errors_github INTEGER NOT NULL DEFAULT 0,
-  note TEXT
+  note TEXT,
+  inflight TEXT,
+  suspects TEXT,
+  updated_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS libraries (
   name TEXT PRIMARY KEY,
@@ -71,4 +74,17 @@ export interface RunRow extends Record<string, SqlStorageValue> {
   errors_npm: number;
   errors_github: number;
   note: string | null;
+  /** JSON list of the libraries the current batch is checking; cleared when it saves. */
+  inflight: string | null;
+  /** JSON list of libraries from a batch that died, checked one at a time. */
+  suspects: string | null;
+  /** Last time an alarm made progress (epoch ms). */
+  updated_at: number | null;
 }
+
+/** Columns added after the first deploy, for databases created before them. */
+export const RUNS_MIGRATIONS: [column: string, type: string][] = [
+  ["inflight", "TEXT"],
+  ["suspects", "TEXT"],
+  ["updated_at", "INTEGER"],
+];

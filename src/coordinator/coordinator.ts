@@ -6,7 +6,7 @@ import { runBatch } from "../run/batch";
 import type { CachedUpstream, CheckResult } from "../run/types";
 import { SubrequestBudget, type HttpClient } from "../sources/http";
 import { fetchPackagesTarball } from "../sources/packages";
-import { SCHEMA, type RunRow } from "./schema";
+import { RUNS_MIGRATIONS, SCHEMA, type RunRow } from "./schema";
 
 /** Hard caps for one run (SPEC §10). Hitting one fails the run; nothing is rescheduled. */
 export interface Limits {
@@ -30,6 +30,8 @@ export const DEFAULT_LIMITS: Limits = {
 };
 
 const TARBALL_SUBREQUESTS = 5;
+/** A running run with no progress for this long is treated as dead. */
+export const STALE_RUN_MS = 3 * 60 * 60 * 1000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,6 +51,19 @@ export class RunCoordinator extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Adds columns that older databases lack. Safe to run on every start. */
+  migrate(): void {
+    for (const [column, type] of RUNS_MIGRATIONS) {
+      try {
+        this.ctx.storage.sql.exec(`ALTER TABLE runs ADD COLUMN ${column} ${type}`);
+      } catch (error) {
+        // Already there. Anything else is a real problem and must surface.
+        if (!(error instanceof Error && error.message.includes("duplicate column"))) throw error;
+      }
+    }
   }
 
   /** Starts the run for `date` (YYYY-MM-DD) unless that date already has one. */
@@ -59,8 +74,19 @@ export class RunCoordinator extends DurableObject<Env> {
    */
   async startRun(date: string): Promise<{ started: boolean; reason?: string }> {
     if (!DATE.test(date)) return { started: false, reason: `invalid date ${date}` };
-    const running = this.sql<{ date: string }>("SELECT date FROM runs WHERE status = 'running'")[0];
-    if (running !== undefined) return { started: false, reason: `run for ${running.date} is still running` };
+    const running = this.sql<RunRow>("SELECT * FROM runs WHERE status = 'running'")[0];
+    if (running !== undefined) {
+      const lastProgress = running.updated_at ?? running.started_at;
+      if (this.clock() - lastProgress <= STALE_RUN_MS) {
+        return { started: false, reason: `run for ${running.date} is still running` };
+      }
+      // Its alarm chain broke (e.g. the platform gave up retrying a batch).
+      this.ctx.storage.sql.exec(
+        "UPDATE runs SET status = 'failed', finished_at = ?, note = 'stalled: no progress for 3 hours' WHERE date = ?",
+        this.clock(),
+        running.date,
+      );
+    }
     const existing = this.sql<{ status: string }>("SELECT status FROM runs WHERE date = ?", date)[0];
     if (existing !== undefined && existing.status !== "failed") {
       return { started: false, reason: `run for ${date} already exists (${existing.status})` };
@@ -70,8 +96,9 @@ export class RunCoordinator extends DurableObject<Env> {
       this.ctx.storage.sql.exec("DELETE FROM results WHERE date = ?", date);
       this.ctx.storage.sql.exec("DELETE FROM runs WHERE date = ?", date);
       this.ctx.storage.sql.exec(
-        "INSERT INTO runs (date, status, phase, started_at) VALUES (?, 'running', 'load', ?)",
+        "INSERT INTO runs (date, status, phase, started_at, updated_at) VALUES (?, 'running', 'load', ?, ?)",
         date,
+        this.clock(),
         this.clock(),
       );
     });
@@ -162,7 +189,7 @@ export class RunCoordinator extends DurableObject<Env> {
       await this.fail(run.date, `subrequest cap reached (${String(this.limits.maxRunSubrequests)})`);
       return;
     }
-    this.ctx.storage.sql.exec("UPDATE runs SET alarms = alarms + 1 WHERE date = ?", run.date);
+    this.ctx.storage.sql.exec("UPDATE runs SET alarms = alarms + 1, updated_at = ? WHERE date = ?", this.clock(), run.date);
 
     if (run.phase === "load") await this.load(run);
     else await this.check(run);
@@ -216,17 +243,43 @@ export class RunCoordinator extends DurableObject<Env> {
 
   /** Phase 2: check the next batch of libraries that have no result yet. */
   private async check(run: RunRow): Promise<void> {
-    const rows = this.sql<{ name: string; path: string; config: string }>(
-      `SELECT name, path, config FROM libraries
-       WHERE name NOT IN (SELECT name FROM results WHERE date = ?)
-       ORDER BY name LIMIT ?`,
-      run.date,
-      this.limits.batchSize,
-    );
+    let suspects = parseNames(run.suspects);
+    const inflight = parseNames(run.inflight);
+    if (inflight.length > 0) {
+      // The last batch never saved: the invocation died (out of memory, CPU).
+      // Check those libraries one at a time; one that dies alone is recorded.
+      const [only] = inflight;
+      if (inflight.length === 1 && only !== undefined) {
+        this.recordCrash(run.date, only);
+        suspects = suspects.filter((n) => n !== only);
+      } else {
+        suspects = [...new Set([...suspects, ...inflight])];
+      }
+      this.ctx.storage.sql.exec(
+        "UPDATE runs SET inflight = NULL, suspects = ? WHERE date = ?",
+        suspects.length > 0 ? JSON.stringify(suspects) : null,
+        run.date,
+      );
+    }
+
+    const pending = `SELECT name, path, config FROM libraries
+       WHERE name NOT IN (SELECT name FROM results WHERE date = ?)`;
+    let rows: { name: string; path: string; config: string }[] = [];
+    while (suspects.length > 0 && rows.length === 0) {
+      rows = this.sql(`${pending} AND name = ?`, run.date, suspects[0] ?? "");
+      if (rows.length === 0) suspects = suspects.slice(1);
+    }
+    if (rows.length === 0) rows = this.sql(`${pending} ORDER BY name LIMIT ?`, run.date, this.limits.batchSize);
     if (rows.length === 0) {
       await this.finish(run.date);
       return;
     }
+    // Saved before any request, so a batch that dies is known to the next alarm.
+    this.ctx.storage.sql.exec(
+      "UPDATE runs SET inflight = ? WHERE date = ?",
+      JSON.stringify(rows.map((r) => r.name)),
+      run.date,
+    );
 
     const libraries = rows.map(toConfig).filter((l): l is LibraryConfig => l !== null);
     const http = this.client(run, this.limits.batchSubrequests);
@@ -239,8 +292,15 @@ export class RunCoordinator extends DurableObject<Env> {
 
     const done = results.filter((r) => r.status !== "deferred");
     const stalled = done.length === 0 ? run.stalled + 1 : 0;
+    const doneNames = new Set(done.map((r) => r.name));
+    const leftSuspects = suspects.filter((n) => !doneNames.has(n));
     this.ctx.storage.transactionSync(() => {
       for (const result of done) this.saveResult(run.date, result);
+      this.ctx.storage.sql.exec(
+        "UPDATE runs SET inflight = NULL, suspects = ? WHERE date = ?",
+        leftSuspects.length > 0 ? JSON.stringify(leftSuspects) : null,
+        run.date,
+      );
       this.ctx.storage.sql.exec(
         `UPDATE runs SET checked = checked + ?, lagging = lagging + ?, subrequests = subrequests + ?, stalled = ?,
            errors_cdnjs = errors_cdnjs + ?, errors_npm = errors_npm + ?, errors_github = errors_github + ?
@@ -300,6 +360,22 @@ export class RunCoordinator extends DurableObject<Env> {
         result.error.message.slice(0, 500),
       );
     }
+  }
+
+  /** A library whose check died twice: an error result, then the run moves on. */
+  private recordCrash(date: string, name: string): void {
+    const row = this.sql<{ config: string }>("SELECT config FROM libraries WHERE name = ?", name)[0];
+    const config = row === undefined ? null : toConfig({ name, path: "", config: row.config });
+    const source = config?.autoupdate.source === "git" ? "github" : "npm";
+    this.saveResult(date, {
+      name,
+      status: "error",
+      error: { source, errorClass: "crashed", message: "checking this library stopped the worker (likely out of memory)" },
+    });
+    this.ctx.storage.sql.exec(
+      `UPDATE runs SET checked = checked + 1, errors_${source} = errors_${source} + 1 WHERE date = ?`,
+      date,
+    );
   }
 
   private async finish(date: string): Promise<void> {
@@ -432,6 +508,10 @@ function parseStringList(text: string | null): string[] {
   if (text === null) return [];
   const value: unknown = JSON.parse(text);
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+function parseNames(text: string | null): string[] {
+  return parseStringList(text);
 }
 
 function toConfig(row: { name: string; path: string; config: string }): LibraryConfig | null {

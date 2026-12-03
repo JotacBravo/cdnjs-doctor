@@ -233,6 +233,74 @@ describe("RunCoordinator", () => {
   });
 });
 
+// Regression: on the first full run, one library (handsontable, 69 MB of npm
+// JSON) killed every attempt at its batch; the platform gave up retrying and
+// the run stayed "running" for good. The tests below set up that state by
+// hand, since a test can't kill the isolate.
+describe("RunCoordinator recovery", () => {
+  it("adds new columns to a runs table created by an older version", async () => {
+    const stub = env.COORDINATOR.getByName("migration");
+    const columns = await runInDurableObject(stub, (instance: RunCoordinator, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE runs");
+      sql.exec("CREATE TABLE runs (date TEXT PRIMARY KEY, status TEXT NOT NULL, phase TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, packages_commit TEXT, total INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, lagging INTEGER NOT NULL DEFAULT 0, alarms INTEGER NOT NULL DEFAULT 0, subrequests INTEGER NOT NULL DEFAULT 0, stalled INTEGER NOT NULL DEFAULT 0, errors_cdnjs INTEGER NOT NULL DEFAULT 0, errors_npm INTEGER NOT NULL DEFAULT 0, errors_github INTEGER NOT NULL DEFAULT 0, note TEXT)");
+      sql.exec("INSERT INTO runs (date, status, phase, started_at) VALUES ('2026-12-03', 'running', 'check', 1)");
+      instance.migrate();
+      return sql.exec("SELECT name FROM pragma_table_info('runs')").toArray().map((r) => r.name);
+    });
+    expect(columns).toEqual(expect.arrayContaining(["inflight", "suspects", "updated_at"]));
+    expect(await stub.latestRun()).toMatchObject({ date: "2026-12-03", status: "running" });
+  });
+
+  it("after a batch died, checks its libraries one at a time", async () => {
+    const { stub } = await setup("crash-batch");
+    await stub.startRun("2026-12-04");
+    await runDurableObjectAlarm(stub); // load
+    await runInDurableObject(stub, (_: RunCoordinator, state) => {
+      state.storage.sql.exec(`UPDATE runs SET inflight = '["Halfmoon","Sortable","Turf.js"]'`);
+    });
+
+    await runDurableObjectAlarm(stub);
+    const afterOne = await query<{ name: string }>(stub, "SELECT name FROM results");
+    expect(afterOne.map((r) => r.name)).toEqual(["Halfmoon"]);
+    expect(await stub.latestRun()).toMatchObject({ suspects: '["Sortable","Turf.js"]' });
+
+    await drain(stub);
+    expect(await stub.latestRun()).toMatchObject({ status: "done", checked: 7, suspects: null, inflight: null });
+  });
+
+  it("records a library that died on its own as crashed and moves on", async () => {
+    const { stub } = await setup("crash-one");
+    await stub.startRun("2026-12-04");
+    await runDurableObjectAlarm(stub); // load
+    await runInDurableObject(stub, (_: RunCoordinator, state) => {
+      state.storage.sql.exec(`UPDATE runs SET inflight = '["Halfmoon"]', suspects = '["Halfmoon"]'`);
+    });
+    await drain(stub);
+
+    expect(await stub.latestRun()).toMatchObject({ status: "done", checked: 7, errors_github: 1 });
+    const halfmoon = await query<{ status: string; error_class: string; error_source: string }>(
+      stub,
+      "SELECT status, error_class, error_source FROM results WHERE name = 'Halfmoon'",
+    );
+    expect(halfmoon).toEqual([{ status: "error", error_class: "crashed", error_source: "github" }]);
+  });
+
+  it("marks a run with no progress for 3 hours as failed when the next one starts", async () => {
+    const { stub } = await setup("stale");
+    await stub.startRun("2026-12-03");
+    await runDurableObjectAlarm(stub); // load, then nothing: its alarms ran out
+
+    expect(await stub.startRun("2026-12-04")).toMatchObject({ started: false });
+    await runInDurableObject(stub, (instance: RunCoordinator) => {
+      instance.clock = () => NOW + 3 * 60 * 60 * 1000 + 1;
+    });
+    expect(await stub.startRun("2026-12-04")).toEqual({ started: true });
+    const stale = await query<{ status: string; note: string }>(stub, "SELECT status, note FROM runs WHERE date = '2026-12-03'");
+    expect(stale).toEqual([{ status: "failed", note: "stalled: no progress for 3 hours" }]);
+  });
+});
+
 describe("scheduled()", () => {
   it("starts the run named after the day the cron was due", async () => {
     const { stub } = await setup(COORDINATOR_NAME);
