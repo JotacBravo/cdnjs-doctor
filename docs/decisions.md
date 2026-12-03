@@ -106,3 +106,18 @@ Configs have entries like `"0.0.4[3-6]"` (Turf.js), which works as a regex or
 a glob. I treat each entry as an anchored regex, and as a literal string if it
 isn't a valid regex. Still to check against the bot's code or with the
 maintainers before relying on `IGNORED_BY_CONFIG` results.
+
+## 13. Old gaps don't count as stuck
+
+Running the classifier on mermaid's real data from 2026-12-03 gave
+`SKIPPED_OLDER_RELEASE`, even though cdnjs and npm both have 12.4.1 as latest.
+The only missing release was 8.4.5, from January 2020. Over all of cdnjs, gaps
+like that would fill the "stuck" list with libraries nobody needs to look at.
+
+Options: (a) ignore every missing release below cdnjs latest; (b) ignore only
+the old ones. (a) would also hide mermaid's 11.16.x, which users did ask for
+(cdnjs#14263). So (b): a missing release below cdnjs latest and published more
+than a year ago is listed in the evidence but doesn't affect the category.
+
+The one-year cut-off is a guess. To revisit with the precision check on live
+data (SPEC §7).

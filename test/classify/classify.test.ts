@@ -5,6 +5,7 @@ import canvasxpress from "../fixtures/cases/canvasxpress-non-semver.json";
 import codemirror from "../fixtures/cases/codemirror-mistagged.json";
 import mermaidFileLimit from "../fixtures/cases/mermaid-file-limit.json";
 import mermaidSkipped from "../fixtures/cases/mermaid-skipped-older-release.json";
+import mermaidUpToDate from "../fixtures/cases/mermaid-up-to-date.json";
 
 /** Shape of test/fixtures/cases/*.json: dates as ISO strings, like the sources. */
 interface Case {
@@ -37,7 +38,7 @@ function run(c: Case) {
 }
 
 describe("real cases", () => {
-  const cases = [canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped] as Case[];
+  const cases = [canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped, mermaidUpToDate] as Case[];
 
   it.each(cases.map((c) => [`${c.library} -> ${c.expected}`, c] as const))("%s", (_, c) => {
     const d = run(c);
@@ -60,6 +61,12 @@ describe("real cases", () => {
     const d = run(mermaidSkipped as Case);
     expect(d.missing).toEqual(expect.arrayContaining(["11.16.1", "11.16.0"]));
     expect(d.evidence.join("\n")).toMatch(/11\.16\.1 .* cdnjs has 10\.9\.8/);
+  });
+
+  it("mermaid on 2026-12-03: a gap from 2020 doesn't make it stuck", () => {
+    const d = run(mermaidUpToDate as Case);
+    expect(d.missing).toEqual([]);
+    expect(d.evidence.join("\n")).toContain("8.4.5");
   });
 
   it("mermaid on 2026-09-26: the file-limit releases stay unexplained", () => {
@@ -166,6 +173,26 @@ describe("rules", () => {
     );
     expect(d.category).toBe("QUEUE_LAG");
     expect(d.missing).toEqual(["1.1.0"]);
+  });
+
+  it("QUEUE_LAG even when an old gap is also missing", () => {
+    check(
+      { latest: "1.1.0", versions: ["1.0.0", "1.1.0"] },
+      {
+        found: true,
+        latest: "1.2.0",
+        versions: [v("1.0.0", 900), v("1.0.1", 800), v("1.1.0", 700), v("1.2.0", 1)],
+      },
+      "QUEUE_LAG",
+    );
+  });
+
+  it("a recent gap below latest still counts", () => {
+    check(
+      { latest: "1.2.0", versions: ["1.0.0", "1.2.0"] },
+      { found: true, latest: "1.2.0", versions: [v("1.0.0", 300), v("1.1.0", 110), v("1.2.0", 100)] },
+      "SKIPPED_OLDER_RELEASE",
+    );
   });
 
   it("not QUEUE_LAG once a release reaches 72 h", () => {

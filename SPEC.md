@@ -93,7 +93,7 @@ Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
 | `NON_SEMVER_UPSTREAM` | upstream has non-semver releases that look newer than cdnjs latest |
 | `PRERELEASE_BLOCKING` | cdnjs reports a prerelease as latest while a stable release exists |
 | `IGNORED_BY_CONFIG` | upstream latest stable matches `ignoreVersions` |
-| `UP_TO_DATE` | no stable release is missing |
+| `UP_TO_DATE` | no stable release is missing (gaps over a year old, below cdnjs latest, are only listed) |
 | `QUEUE_LAG` | every missing release is younger than 72 h |
 | `SKIPPED_OLDER_RELEASE` | every missing release was published before a version cdnjs already has |
 | `UNKNOWN` | lagging but no rule matched; needs a human |

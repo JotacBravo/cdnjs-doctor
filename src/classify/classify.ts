@@ -4,6 +4,9 @@ import type { AutoupdateConfig, CdnjsLibrary, Diagnosis, Upstream, UpstreamVersi
 /** Releases younger than this are assumed to still be in the bot's queue. */
 export const QUEUE_WINDOW_MS = 72 * 60 * 60 * 1000;
 
+/** Missing releases older than this, and below cdnjs latest, are not counted. */
+export const OLD_GAP_MS = 365 * 24 * 60 * 60 * 1000;
+
 const MAX_LISTED = 5;
 
 /**
@@ -101,8 +104,22 @@ export function classify(
       (oldest === undefined || compare(v.version, oldest) > 0),
   );
   const ignored = missingAll.filter((v) => isIgnored(v.version, config.ignoreVersions));
-  const missing = missingAll.filter((v) => !ignored.includes(v)).sort((a, b) => compare(b.version, a.version));
+  // Old gaps below the latest (mermaid 8.4.5, from 2020) are reported but
+  // don't make a library count as stuck.
+  const stale = missingAll.filter(
+    (v) =>
+      !ignored.includes(v) &&
+      v.publishedAt !== undefined &&
+      now - v.publishedAt > OLD_GAP_MS &&
+      cdnjsLatest !== undefined &&
+      compare(v.version, cdnjsLatest) < 0,
+  );
+  const missing = missingAll
+    .filter((v) => !ignored.includes(v) && !stale.includes(v))
+    .sort((a, b) => compare(b.version, a.version));
   const missingNames = missing.map((v) => v.version);
+  const staleNote =
+    stale.length > 0 ? [`older releases missing, not counted: ${list(stale.map((v) => v.version))}`] : [];
 
   // IGNORED_BY_CONFIG: only when the config is what holds the latest back.
   if (expectedLatest !== undefined && ignored.some((v) => v.version === expectedLatest)) {
@@ -119,6 +136,7 @@ export function classify(
     return result("UP_TO_DATE", "high", [
       `cdnjs has upstream latest stable ${expectedLatest ?? cdnjsLatest ?? "(none)"}`,
       ...(ignored.length > 0 ? [`ignored by config: ${list(ignored.map((v) => v.version))}`] : []),
+      ...staleNote,
     ]);
   }
 
@@ -128,7 +146,7 @@ export function classify(
     return result(
       "QUEUE_LAG",
       "high",
-      missing.map((v) => `${v.version} was published ${String(hoursAgo(v, now))} h ago`),
+      [...missing.map((v) => `${v.version} was published ${String(hoursAgo(v, now))} h ago`), ...staleNote],
       missingNames,
     );
   }
@@ -142,7 +160,7 @@ export function classify(
       `${v.version} (published ${day(v.publishedAt)}) is missing, but cdnjs has ${newer?.version ?? ""}, published later on ${day(newer?.publishedAt)}`,
   );
   if (explained.length === old.length) {
-    return result("SKIPPED_OLDER_RELEASE", "medium", capped(evidence), missingNames);
+    return result("SKIPPED_OLDER_RELEASE", "medium", [...capped(evidence), ...staleNote], missingNames);
   }
 
   const unexplained = skipped.filter((s) => s.newer === undefined).map((s) => s.v);
@@ -153,6 +171,7 @@ export function classify(
       `missing with no rule that explains it: ${list(unexplained.map((v) => v.version))}`,
       ...(unexplained.some((v) => v.publishedAt === undefined) ? ["some missing releases have no publish time"] : []),
       ...capped(evidence),
+      ...staleNote,
     ],
     missingNames,
   );
