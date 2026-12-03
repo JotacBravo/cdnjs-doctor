@@ -1,0 +1,58 @@
+{
+  "url": "https://registry.npmjs.org/@turf%2Fturf",
+  "recorded": "2026-12-03",
+  "status": 200,
+  "headers": {
+    "etag": "W/\"46e828aa4c5320614402e05d465f0c6c\"",
+    "cache-control": "public, max-age=300",
+    "content-type": "application/json",
+    "last-modified": "Tue, 01 Dec 2026 21:26:48 GMT"
+  },
+  "body": {
+    "_id": "@turf/turf",
+    "name": "@turf/turf",
+    "dist-tags": {
+      "canary": "3.5.2-alpha.d2c36ee7",
+      "prerelease": "7.1.0-alpha.70",
+      "latest": "7.5.1"
+    },
+    "versions": {
+      "6.5.0": {
+        "name": "@turf/turf",
+        "version": "6.5.0"
+      },
+      "7.0.0-alpha.111": {
+        "name": "@turf/turf",
+        "version": "7.0.0-alpha.111"
+      },
+      "7.0.0": {
+        "name": "@turf/turf",
+        "version": "7.0.0"
+      },
+      "7.4.0": {
+        "name": "@turf/turf",
+        "version": "7.4.0"
+      },
+      "7.5.0": {
+        "name": "@turf/turf",
+        "version": "7.5.0",
+        "deprecated": "Incomplete release missing @turf/orthogonalize; use 7.5.1 instead."
+      },
+      "7.5.1": {
+        "name": "@turf/turf",
+        "version": "7.5.1"
+      }
+    },
+    "time": {
+      "created": "2016-07-06T15:57:56.072Z",
+      "modified": "2026-12-01T21:26:46.730Z",
+      "6.5.0": "2021-07-10T10:18:19.318Z",
+      "7.0.0-alpha.111": "2024-01-17T13:42:59.822Z",
+      "7.0.0": "2024-06-07T13:52:12.198Z",
+      "7.4.0": "2026-08-03T15:36:58.910Z",
+      "7.5.0": "2026-12-01T20:23:00.753Z",
+      "7.5.1": "2026-12-01T21:22:27.748Z"
+    }
+  },
+  "note": "trimmed: kept 6 of 97 versions and only the fields the source reads"
+}

@@ -1,0 +1,12 @@
+{
+  "url": "https://registry.npmjs.org/cdnjs-doctor-surely-missing-pkg",
+  "recorded": "2026-12-03",
+  "status": 404,
+  "headers": {
+    "cache-control": "public, max-age=300",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "Not found"
+  }
+}

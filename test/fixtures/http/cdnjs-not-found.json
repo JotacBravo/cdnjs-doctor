@@ -1,0 +1,14 @@
+{
+  "url": "https://api.cdnjs.com/libraries/halfmoon?fields=name,version,versions",
+  "recorded": "2026-12-03",
+  "status": 404,
+  "headers": {
+    "cache-control": "public, max-age=3600",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": true,
+    "status": 404,
+    "message": "Library not found"
+  }
+}
