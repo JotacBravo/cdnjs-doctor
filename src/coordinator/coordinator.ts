@@ -1,0 +1,302 @@
+import { DurableObject } from "cloudflare:workers";
+import type { Upstream } from "../classify/types";
+import { parsePackages, toLibraryConfig, type LibraryConfig } from "../packages/parse";
+import { readTar } from "../packages/tar";
+import { runBatch } from "../run/batch";
+import type { CachedUpstream, CheckResult } from "../run/types";
+import { SubrequestBudget, type HttpClient } from "../sources/http";
+import { fetchPackagesTarball } from "../sources/packages";
+import { SCHEMA, type RunRow } from "./schema";
+
+/** Hard caps for one run (SPEC §10). Hitting one fails the run; nothing is rescheduled. */
+export interface Limits {
+  batchSize: number;
+  batchSubrequests: number;
+  maxAlarmsPerRun: number;
+  maxRunSubrequests: number;
+  maxStalledBatches: number;
+  retentionDays: number;
+  batchDelayMs: number;
+}
+
+export const DEFAULT_LIMITS: Limits = {
+  batchSize: 50,
+  batchSubrequests: 400,
+  maxAlarmsPerRun: 300,
+  maxRunSubrequests: 25_000,
+  maxStalledBatches: 3,
+  retentionDays: 30,
+  batchDelayMs: 1_000,
+};
+
+const TARBALL_SUBREQUESTS = 5;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Runs the daily check: one run per date, in batches driven by alarms.
+ * alarm() never throws, so the platform's automatic alarm retries never kick
+ * in; every failure ends the run with a reason instead.
+ */
+export class RunCoordinator extends DurableObject<Env> {
+  // Seams, replaced in tests through runInDurableObject.
+  fetcher: typeof fetch = (input, init) => fetch(input, init);
+  clock: () => number = () => Date.now();
+  githubToken: () => string | undefined = () => this.env.GITHUB_TOKEN;
+  sleep: ((ms: number) => Promise<void>) | undefined = undefined;
+  limits: Limits = DEFAULT_LIMITS;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec(SCHEMA);
+  }
+
+  /** Starts the run for `date` (YYYY-MM-DD) unless that date already has one. */
+  async startRun(date: string): Promise<{ started: boolean; reason?: string }> {
+    if (!DATE.test(date)) return { started: false, reason: `invalid date ${date}` };
+    const existing = this.sql<{ status: string }>("SELECT status FROM runs WHERE date = ?", date)[0];
+    if (existing !== undefined) return { started: false, reason: `run for ${date} already exists (${existing.status})` };
+    const running = this.sql<{ date: string }>("SELECT date FROM runs WHERE status = 'running'")[0];
+    if (running !== undefined) return { started: false, reason: `run for ${running.date} is still running` };
+
+    this.ctx.storage.sql.exec(
+      "INSERT INTO runs (date, status, phase, started_at) VALUES (?, 'running', 'load', ?)",
+      date,
+      this.clock(),
+    );
+    await this.ctx.storage.setAlarm(this.clock());
+    return { started: true };
+  }
+
+  latestRun(): RunRow | null {
+    return this.sql<RunRow>("SELECT * FROM runs ORDER BY date DESC LIMIT 1")[0] ?? null;
+  }
+
+  override async alarm(): Promise<void> {
+    const run = this.sql<RunRow>("SELECT * FROM runs WHERE status = 'running' ORDER BY date LIMIT 1")[0];
+    if (run === undefined) return;
+    try {
+      await this.step(run);
+    } catch (error) {
+      await this.fail(run.date, `internal error: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private async step(run: RunRow): Promise<void> {
+    if (run.alarms >= this.limits.maxAlarmsPerRun) {
+      await this.fail(run.date, `alarm cap reached (${String(this.limits.maxAlarmsPerRun)})`);
+      return;
+    }
+    if (run.subrequests >= this.limits.maxRunSubrequests) {
+      await this.fail(run.date, `subrequest cap reached (${String(this.limits.maxRunSubrequests)})`);
+      return;
+    }
+    this.ctx.storage.sql.exec("UPDATE runs SET alarms = alarms + 1 WHERE date = ?", run.date);
+
+    if (run.phase === "load") await this.load(run);
+    else await this.check(run);
+  }
+
+  /** Phase 1: refresh the library list from the packages tarball. */
+  private async load(run: RunRow): Promise<void> {
+    const http = this.client(run, TARBALL_SUBREQUESTS);
+    const known = this.sql<{ n: number }>("SELECT COUNT(*) AS n FROM libraries")[0]?.n ?? 0;
+    const etag = known > 0 ? this.meta("packages_etag") : undefined;
+
+    let note: string | null = null;
+    try {
+      const tarball = await fetchPackagesTarball(http, etag);
+      if (tarball.status === "ok") {
+        const parsed = parsePackages(readTar(tarball.tar));
+        if (parsed.libraries.length === 0) throw new Error("no libraries in the packages tarball");
+        this.ctx.storage.transactionSync(() => {
+          this.ctx.storage.sql.exec("DELETE FROM libraries");
+          for (const lib of parsed.libraries) {
+            this.ctx.storage.sql.exec(
+              "INSERT INTO libraries (name, path, config) VALUES (?, ?, ?)",
+              lib.name,
+              lib.path,
+              JSON.stringify(lib.autoupdate),
+            );
+          }
+          this.setMeta("packages_etag", tarball.etag);
+          this.setMeta("packages_commit", parsed.commit);
+        });
+        if (parsed.errors.length > 0) note = `${String(parsed.errors.length)} configs could not be read`;
+      }
+    } finally {
+      this.addSubrequests(run.date, http);
+    }
+
+    const total = this.sql<{ n: number }>("SELECT COUNT(*) AS n FROM libraries")[0]?.n ?? 0;
+    this.ctx.storage.sql.exec(
+      "UPDATE runs SET phase = 'check', total = ?, packages_commit = ?, note = ? WHERE date = ?",
+      total,
+      this.meta("packages_commit") ?? null,
+      note,
+      run.date,
+    );
+    await this.ctx.storage.setAlarm(this.clock());
+  }
+
+  /** Phase 2: check the next batch of libraries that have no result yet. */
+  private async check(run: RunRow): Promise<void> {
+    const rows = this.sql<{ name: string; path: string; config: string }>(
+      `SELECT name, path, config FROM libraries
+       WHERE name NOT IN (SELECT name FROM results WHERE date = ?)
+       ORDER BY name LIMIT ?`,
+      run.date,
+      this.limits.batchSize,
+    );
+    if (rows.length === 0) {
+      await this.finish(run.date);
+      return;
+    }
+
+    const libraries = rows.map(toConfig).filter((l): l is LibraryConfig => l !== null);
+    const http = this.client(run, this.limits.batchSubrequests);
+    const { results, metrics } = await runBatch(libraries, {
+      http,
+      now: this.clock(),
+      githubToken: this.githubToken(),
+      cache: { get: (key) => this.cached(key) },
+    });
+
+    const done = results.filter((r) => r.status !== "deferred");
+    const stalled = done.length === 0 ? run.stalled + 1 : 0;
+    this.ctx.storage.transactionSync(() => {
+      for (const result of done) this.saveResult(run.date, result);
+      this.ctx.storage.sql.exec(
+        `UPDATE runs SET checked = checked + ?, lagging = lagging + ?, subrequests = subrequests + ?, stalled = ?,
+           errors_cdnjs = errors_cdnjs + ?, errors_npm = errors_npm + ?, errors_github = errors_github + ?
+         WHERE date = ?`,
+        metrics.checked,
+        metrics.lagging,
+        metrics.subrequests,
+        stalled,
+        metrics.errorsBySource.cdnjs,
+        metrics.errorsBySource.npm,
+        metrics.errorsBySource.github,
+        run.date,
+      );
+    });
+
+    if (stalled >= this.limits.maxStalledBatches) {
+      await this.fail(run.date, `no progress in ${String(stalled)} batches in a row`);
+      return;
+    }
+    await this.ctx.storage.setAlarm(this.clock() + this.limits.batchDelayMs);
+  }
+
+  private saveResult(date: string, result: CheckResult): void {
+    if (result.status === "ok") {
+      const d = result.diagnosis;
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO results
+           (date, name, status, category, confidence, evidence, missing, cdnjs_latest, upstream_latest)
+         VALUES (?, ?, 'ok', ?, ?, ?, ?, ?, ?)`,
+        date,
+        result.name,
+        d.category,
+        d.confidence,
+        JSON.stringify(d.evidence),
+        JSON.stringify(d.missing),
+        result.cdnjsLatest,
+        result.upstreamLatest,
+      );
+      if (result.cacheUpdate !== undefined) {
+        const { key, value } = result.cacheUpdate;
+        this.ctx.storage.sql.exec(
+          "INSERT OR REPLACE INTO upstream_cache (key, etag, data, updated_at) VALUES (?, ?, ?, ?)",
+          key,
+          value.etag,
+          JSON.stringify(value.upstream),
+          this.clock(),
+        );
+      }
+    } else if (result.status === "error") {
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO results (date, name, status, error_source, error_class, error_message)
+         VALUES (?, ?, 'error', ?, ?, ?)`,
+        date,
+        result.name,
+        result.error.source,
+        result.error.errorClass,
+        result.error.message.slice(0, 500),
+      );
+    }
+  }
+
+  private async finish(date: string): Promise<void> {
+    const cutoff = new Date(Date.parse(`${date}T00:00:00Z`) - this.limits.retentionDays * DAY_MS).toISOString().slice(0, 10);
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("UPDATE runs SET status = 'done', finished_at = ? WHERE date = ?", this.clock(), date);
+      this.ctx.storage.sql.exec("DELETE FROM results WHERE date < ?", cutoff);
+    });
+    await this.ctx.storage.deleteAlarm();
+    console.log(JSON.stringify({ event: "run_finished", ...this.summary(date) }));
+  }
+
+  private async fail(date: string, reason: string): Promise<void> {
+    this.ctx.storage.sql.exec(
+      "UPDATE runs SET status = 'failed', finished_at = ?, note = ? WHERE date = ?",
+      this.clock(),
+      reason,
+      date,
+    );
+    await this.ctx.storage.deleteAlarm();
+    console.error(JSON.stringify({ event: "run_failed", reason, ...this.summary(date) }));
+  }
+
+  /** One log line per run (SPEC §10): counters plus up to 20 example errors. */
+  private summary(date: string): Record<string, unknown> {
+    const run = this.sql<RunRow>("SELECT * FROM runs WHERE date = ?", date)[0];
+    const errors = this.sql<Record<string, SqlStorageValue>>(
+      `SELECT name, error_source AS source, error_class AS class, error_message AS message
+       FROM results WHERE date = ? AND status = 'error' ORDER BY name LIMIT 20`,
+      date,
+    );
+    return { run, error_samples: errors };
+  }
+
+  private client(run: RunRow, budget: number): HttpClient {
+    const left = Math.max(0, this.limits.maxRunSubrequests - run.subrequests);
+    return {
+      fetch: this.fetcher,
+      budget: new SubrequestBudget(Math.min(budget, left)),
+      ...(this.sleep === undefined ? {} : { sleep: this.sleep }),
+    };
+  }
+
+  private addSubrequests(date: string, http: HttpClient): void {
+    const used = http.budget.limit - http.budget.remaining;
+    this.ctx.storage.sql.exec("UPDATE runs SET subrequests = subrequests + ? WHERE date = ?", used, date);
+  }
+
+  private cached(key: string): CachedUpstream | undefined {
+    const row = this.sql<{ etag: string; data: string }>("SELECT etag, data FROM upstream_cache WHERE key = ?", key)[0];
+    if (row === undefined) return undefined;
+    // Written by saveResult from an Upstream this class produced.
+    const upstream = JSON.parse(row.data) as Upstream;
+    return { etag: row.etag, upstream };
+  }
+
+  private meta(key: string): string | undefined {
+    return this.sql<{ value: string }>("SELECT value FROM meta WHERE key = ?", key)[0]?.value;
+  }
+
+  private setMeta(key: string, value: string | null): void {
+    if (value === null) this.ctx.storage.sql.exec("DELETE FROM meta WHERE key = ?", key);
+    else this.ctx.storage.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", key, value);
+  }
+
+  private sql<T extends Record<string, SqlStorageValue>>(query: string, ...bindings: SqlStorageValue[]): T[] {
+    return this.ctx.storage.sql.exec<T>(query, ...bindings).toArray();
+  }
+}
+
+function toConfig(row: { name: string; path: string; config: string }): LibraryConfig | null {
+  const autoupdate: unknown = JSON.parse(row.config);
+  const config = toLibraryConfig({ name: row.name, autoupdate }, row.path);
+  return typeof config === "object" ? config : null;
+}

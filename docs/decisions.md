@@ -290,3 +290,39 @@ Workers allow 6 simultaneous outgoing connections per invocation. A batch runs
 6 workers, each checking one library at a time with up to two requests, so the
 `fetch` given to the sources is wrapped in a small semaphore that never lets
 more than 6 run. The test checks the peak, not just the result.
+
+## 27. Coordinator storage: one SQLite database, results per date
+
+The coordinator keeps `runs` (one row per date, with counters), `libraries`
+(the configs from the last tarball), `results` (one row per library per date,
+kept 30 days), `upstream_cache` (npm ETag plus the extracted data) and `meta`
+(the tarball ETag and commit). Keys are TEXT with SQLite's default BINARY
+collation, so names stay case-sensitive (entry 18); a test checks the
+`Sortable`/`sortable` pair.
+
+A batch picks the next libraries that have no result for the date yet, so a
+deferred library is simply picked up again and nothing needs a cursor.
+
+The class is declared with `exports` in `wrangler.jsonc` (the current docs'
+recommendation) rather than `migrations`. Once deployed, a Worker can't go
+back from `exports` to `migrations`.
+
+## 28. alarm() never throws; caps end the run
+
+The platform retries an alarm whose handler throws, up to 6 times with
+backoff. That would be work the caps don't see, so `alarm()` catches
+everything and marks the run `failed` with the reason. A run also fails, and
+deletes its alarm, when it reaches 300 alarms, 25,000 subrequests, or 3
+batches in a row with no progress. A normal run is about 120 alarms and 12,000
+subrequests. Each batch gets at most 400 subrequests, never more than what's
+left of the run's cap.
+
+Only one run per date, and none while another is running. The run is named
+after the day the cron was due (`scheduledTime`), not the day it ran.
+
+## 29. Test seams on the Durable Object
+
+`fetcher`, `clock`, `githubToken`, `sleep` and `limits` are plain properties
+that tests replace through `runInDurableObject`. Tests set the clock to 2099
+so alarms are always in the future and never fire on their own; each alarm is
+run with `runDurableObjectAlarm`, which keeps the tests deterministic.

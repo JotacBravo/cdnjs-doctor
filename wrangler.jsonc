@@ -8,6 +8,12 @@
   "observability": {
     "enabled": true
   },
+  "durable_objects": {
+    "bindings": [{ "name": "COORDINATOR", "class_name": "RunCoordinator" }]
+  },
+  "exports": {
+    "RunCoordinator": { "type": "durable-object", "storage": "sqlite" }
+  },
   "triggers": {
     // Once a day at 06:00 UTC. See docs/decisions.md.
     "crons": ["0 6 * * *"]
