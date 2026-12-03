@@ -3,11 +3,19 @@
   "name": "cdnjs-doctor",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": {
     "enabled": true
   },
   "triggers": {
     // Once a day at 06:00 UTC. See docs/decisions.md.
     "crons": ["0 6 * * *"]
+  },
+  // Caps per invocation, well under the Paid defaults (30 s CPU, 10,000
+  // subrequests). See "Cost limits" in SPEC.md.
+  "limits": {
+    "cpu_ms": 10000,
+    "subrequests": 1000
   }
 }

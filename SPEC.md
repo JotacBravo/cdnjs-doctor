@@ -128,3 +128,22 @@ Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
 - GitHub Actions: typecheck, lint, test on every PR; deploy on `main`.
 - README: problem, how it works, evaluation numbers, limitations, related
   work, and where AI tooling helped or failed.
+
+## 10. Cost limits
+
+The Worker runs on Workers Paid, where usage above the included amounts is
+billed. Normal use is far below those amounts; the risk is a bug or abuse.
+
+- Per invocation: `limits.cpu_ms` = 10 s and `limits.subrequests` = 1,000 in
+  `wrangler.jsonc`.
+- Per run: a hard cap on alarms, batches and retries. Hitting a cap ends the
+  run with an error; it never schedules more work. Each cap has a test.
+- One run per day. The coordinator refuses to start a second run for a date
+  that already has one, even if the cron fires twice.
+- Public routes (`/`, `/api/*`, `/mcp`) only read stored results and are
+  cached. No public route starts work or calls an upstream API.
+- Logs: one summary line per run plus errors, not one line per library.
+- Before deploying a step that adds work on Cloudflare, estimate its monthly
+  usage against the included amounts.
+- Account side: a spending limit on Workers and on Durable Objects
+  (Billing > Spend Management), plus a budget alert.

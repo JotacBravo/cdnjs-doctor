@@ -121,3 +121,21 @@ than a year ago is listed in the evidence but doesn't affect the category.
 
 The one-year cut-off is a guess. To revisit with the precision check on live
 data (SPEC §7).
+
+## 14. Workers Paid, with limits
+
+Measured locally: unpacking the packages tarball and parsing its 6,269 configs
+takes 22-37 ms of CPU. The Free plan allows 10 ms and 50 subrequests per
+invocation, and a daily run needs about 12,000 requests. Fitting that into Free
+would mean splitting the work into tiny pieces and storing state in between, so
+the project runs on Workers Paid ($5/month).
+
+Usage above the included amounts is billed, so the limits in SPEC §10 come
+first. `cpu_ms` is 10 s (Paid default 30 s): enough for a batch, short enough
+to cut off a runaway loop. `subrequests` is 1,000 (Paid default 10,000) for
+the same reason. Preview URLs are off since nothing uses them. The account also
+has a spending limit, which blocks Workers once reached; for a tool that runs
+once a day, being down until the next month is better than an open-ended bill.
+
+Not confirmed in the docs: whether `limits.cpu_ms` also applies to Durable
+Object alarms. The per-run caps in code don't depend on it.
