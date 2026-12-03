@@ -1,0 +1,3 @@
+# Copy to .dev.vars and fill in. Never commit .dev.vars.
+# Fine-grained GitHub token, public repositories, no extra permissions.
+GITHUB_TOKEN=

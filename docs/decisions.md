@@ -198,3 +198,52 @@ The real configs used in tests live in `test/fixtures/packages/configs.json`
 same folder on macOS. Tests build the tar with a small writer in
 `test/helpers/tar.ts` and gzip it with `CompressionStream`. The Vitest plugin
 docs don't say how to load binary fixture files, and this avoids the question.
+
+## 20. Git tags from GitHub GraphQL, with a token
+
+The REST tags API returns names but no dates, and without dates `QUEUE_LAG`
+and `SKIPPED_OLDER_RELEASE` can't work for the 1,561 git-sourced libraries
+(26%). Getting the date per tag over REST would be one request per tag.
+GraphQL returns the 100 most recent tags with their commit (or tagger) dates
+in one query, about 1 point of the 5,000 points/hour a token gets.
+
+It needs a token: a fine-grained one with no permissions, which can read
+public repositories. Locally it lives in `.dev.vars` (ignored); in production
+it will be a Worker secret. Types are generated from `.dev.vars.example`, so
+the generated `Env` is the same with or without a local `.dev.vars` (CI has
+none).
+
+Recorded behaviour: GraphQL follows renamed repositories (`rubaxa/Sortable`
+answers as `SortableJS/Sortable`), and a missing repo is a `NOT_FOUND` error
+with HTTP 200. Of all git targets, one isn't on GitHub (Apache); it fails with
+`UnsupportedSourceError` and shows up as an error, not a diagnosis.
+
+Only the latest 100 tags are read. A missing release older than that would be
+over a year old in almost every repo, and those gaps aren't counted (entry 13).
+
+## 21. Tag names: drop a leading `v`
+
+`v1.2.3` becomes `1.2.3`, only when the `v` is followed by a digit. If both
+exist, the most recent one wins. Not confirmed that the cdnjs bot does the
+same; to check on the first real run by comparing tag names with the versions
+cdnjs has. None of the three recorded repos uses `v` tags.
+
+## 22. npm: full packument with ETag; "deprecated" means latest is
+
+The abbreviated packument has no `time`, so the full one is needed: 445 KB of
+JSON on average over a random sample of 25 cdnjs packages, 5.4 MB at most.
+The registry answers `If-None-Match` with 304, so after the first run only
+packages that changed are downloaded. Only versions, publish times,
+deprecations and `latest` are kept.
+
+npm has no package-level deprecation field (deprecating a package deprecates
+each version). A package counts as deprecated when its `latest` version is.
+An empty `deprecated` string is npm's way of undeprecating and is ignored.
+
+## 23. cdnjs API: one request per library
+
+`/libraries?fields=...` lists only 4,685 libraries (configs with
+`excludeFromSearch` are left out) and doesn't return version lists, so it
+can't replace per-library requests. Each response is small and cached by
+Cloudflare for 6 hours; the API has no ETag and publishes no rate limit.
+A 404 means the config exists but cdnjs has no version of it yet.

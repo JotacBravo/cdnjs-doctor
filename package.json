@@ -11,8 +11,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "types": "wrangler types",
-    "typecheck": "wrangler types --check && tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "types": "wrangler types --env-file .dev.vars.example",
+    "typecheck": "wrangler types --env-file .dev.vars.example --check && tsc -p tsconfig.json && tsc -p test/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run"
   },
