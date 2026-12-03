@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import type { LibraryConfig } from "../../src/packages/parse";
+import { checkLibrary } from "../../src/run/check";
+import cdnjsCanvasXpress from "../fixtures/http/cdnjs-canvasXpress.json";
+import cdnjsNotFound from "../fixtures/http/cdnjs-not-found.json";
+import githubCanvasXpress from "../fixtures/http/github-canvasxpress.json";
+import npmCodemirror from "../fixtures/http/npm-codemirror.json";
+import npmNotFound from "../fixtures/http/npm-not-found.json";
+import { deps, memoryCache, router } from "../helpers/router";
+
+const CDNJS = "https://api.cdnjs.com/libraries/";
+const NPM = "https://registry.npmjs.org/";
+const GRAPHQL = "https://api.github.com/graphql";
+
+const codemirror: LibraryConfig = {
+  name: "codemirror",
+  path: "packages/c/codemirror.json",
+  autoupdate: { source: "npm", target: "codemirror", fileMap: [] },
+};
+const canvasXpress: LibraryConfig = {
+  name: "canvasXpress",
+  path: "packages/c/canvasXpress.json",
+  autoupdate: { source: "git", target: "git://github.com/neuhausi/canvasXpress.git", fileMap: [] },
+};
+
+// cdnjs's real answer for codemirror, as of the 2026-11-30 issue.
+const cdnjsCodemirror = {
+  status: 200,
+  body: { name: "codemirror", version: "6.65.7", versions: ["6.65.7", "6.0.2", "6.0.1", "6.0.0", "5.65.21", "5.65.20", "5.65.7"] },
+};
+
+describe("checkLibrary", () => {
+  it("classifies an npm library and returns the npm ETag to cache", async () => {
+    const { fetch } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmCodemirror });
+    const result = await checkLibrary(codemirror, deps(fetch));
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+
+    expect(result.diagnosis.category).toBe("MISTAGGED_VERSION");
+    expect(result.cdnjsLatest).toBe("6.65.7");
+    expect(result.upstreamLatest).toBe("6.0.2");
+    expect(result.cacheUpdate?.key).toBe("npm:codemirror");
+    expect(result.cacheUpdate?.value.etag).toBe(npmCodemirror.headers.etag);
+  });
+
+  it("reuses the cached copy on a 304 and sends its ETag", async () => {
+    const first = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmCodemirror });
+    const fresh = await checkLibrary(codemirror, deps(first.fetch));
+    if (fresh.status !== "ok" || fresh.cacheUpdate === undefined) throw new Error("expected a cache entry");
+
+    const seenEtags: (string | null)[] = [];
+    const second = router({
+      [CDNJS]: cdnjsCodemirror,
+      [NPM]: ({ init }) => {
+        seenEtags.push(new Headers(init?.headers).get("if-none-match"));
+        return new Response(null, { status: 304 });
+      },
+    });
+    const cache = memoryCache({ [fresh.cacheUpdate.key]: fresh.cacheUpdate.value });
+    const result = await checkLibrary(codemirror, deps(second.fetch, { cache }));
+
+    expect(seenEtags).toEqual([npmCodemirror.headers.etag]);
+    expect(result).toMatchObject({ status: "ok", diagnosis: { category: "MISTAGGED_VERSION" } });
+    expect(result.status === "ok" && result.cacheUpdate).toBe(undefined);
+  });
+
+  it("classifies a git library from GitHub tags (recorded canvasXpress)", async () => {
+    const { fetch, calls } = router({ [CDNJS]: cdnjsCanvasXpress, [GRAPHQL]: githubCanvasXpress });
+    const result = await checkLibrary(canvasXpress, deps(fetch));
+
+    expect(result).toMatchObject({ status: "ok", diagnosis: { category: "UP_TO_DATE" }, upstreamLatest: "75.6.0" });
+    expect(calls).toEqual([`${CDNJS}canvasXpress?fields=name,version,versions`, GRAPHQL]);
+  });
+
+  it("reports a missing token for git libraries without calling GitHub", async () => {
+    const { fetch, calls } = router({ [CDNJS]: cdnjsCanvasXpress });
+    const result = await checkLibrary(canvasXpress, deps(fetch, { githubToken: undefined }));
+
+    expect(result).toMatchObject({ status: "error", error: { source: "github", errorClass: "no_token" } });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("treats a library cdnjs doesn't have yet as having no versions", async () => {
+    const { fetch } = router({ [CDNJS]: cdnjsNotFound, [NPM]: npmCodemirror });
+    const result = await checkLibrary(codemirror, deps(fetch));
+
+    expect(result).toMatchObject({ status: "ok", cdnjsLatest: null, diagnosis: { category: "UNKNOWN" } });
+  });
+
+  it("diagnoses a package missing from npm as SOURCE_BROKEN", async () => {
+    const { fetch } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmNotFound });
+    const result = await checkLibrary(codemirror, deps(fetch));
+
+    expect(result).toMatchObject({ status: "ok", diagnosis: { category: "SOURCE_BROKEN" }, upstreamLatest: null });
+  });
+
+  it.each([
+    ["5xx after retries", { status: 503, body: null }, "http_5xx"],
+    ["4xx", { status: 400, body: { error: true } }, "http_4xx"],
+    ["429 with a long Retry-After", { status: 429, headers: { "retry-after": "3600" }, body: null }, "rate_limited"],
+    ["a body that isn't JSON", new Response("<html>oops</html>", { status: 200 }), "invalid_response"],
+    ["a JSON body of the wrong shape", { status: 200, body: { versions: 3 } }, "invalid_response"],
+  ] as const)("classifies cdnjs %s", async (_, answer, errorClass) => {
+    const { fetch } = router({ [CDNJS]: () => (answer instanceof Response ? answer.clone() : answer) });
+    const result = await checkLibrary(codemirror, deps(fetch));
+
+    expect(result).toMatchObject({ status: "error", error: { source: "cdnjs", errorClass } });
+  });
+
+  it("classifies network errors and timeouts", async () => {
+    const network = router({ [CDNJS]: () => Promise.reject(new TypeError("connection reset")) });
+    expect(await checkLibrary(codemirror, deps(network.fetch))).toMatchObject({
+      status: "error",
+      error: { errorClass: "network" },
+    });
+
+    const hang = router({
+      [CDNJS]: ({ init }) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    });
+    const d = deps(hang.fetch);
+    const result = await checkLibrary(codemirror, { ...d, http: { ...d.http, timeoutMs: 5, retries: 0 } });
+    expect(result).toMatchObject({ status: "error", error: { errorClass: "timeout" } });
+  });
+
+  it("reports a non-GitHub git target as unsupported", async () => {
+    const { fetch } = router({ [CDNJS]: cdnjsCanvasXpress });
+    const apache = { ...canvasXpress, autoupdate: { ...canvasXpress.autoupdate, target: "https://git-wip-us.apache.org/repos/asf/x.git" } };
+
+    expect(await checkLibrary(apache, deps(fetch))).toMatchObject({
+      status: "error",
+      error: { source: "github", errorClass: "unsupported_source" },
+    });
+  });
+
+  it("defers without any request when the budget can't cover a library", async () => {
+    const { fetch, calls } = router({});
+    expect(await checkLibrary(codemirror, deps(fetch, { budget: 1 }))).toEqual({ name: "codemirror", status: "deferred" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("defers when the budget runs out halfway", async () => {
+    const { fetch } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: { status: 503, body: null } });
+    expect(await checkLibrary(codemirror, deps(fetch, { budget: 3 }))).toEqual({ name: "codemirror", status: "deferred" });
+  });
+});

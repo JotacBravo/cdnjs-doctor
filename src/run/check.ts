@@ -1,0 +1,84 @@
+import { classify } from "../classify/classify";
+import { max } from "../classify/semver";
+import type { Upstream } from "../classify/types";
+import type { LibraryConfig } from "../packages/parse";
+import { fetchCdnjsLibrary } from "../sources/cdnjs";
+import { fetchGitTags, UnsupportedSourceError } from "../sources/github";
+import { BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
+import { fetchNpmPackage } from "../sources/npm";
+import type { CachedUpstream, CheckError, CheckResult, RunDeps, Source } from "./types";
+
+/** Subrequests a library can need in the best case: cdnjs plus one upstream. */
+export const MIN_SUBREQUESTS_PER_LIBRARY = 2;
+
+/**
+ * Fetches both sides for one library and classifies it. Never throws: a
+ * failure becomes an error result with a class, and running out of budget
+ * defers the library to the next batch.
+ */
+export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promise<CheckResult> {
+  const { name, autoupdate } = library;
+  if (deps.http.budget.remaining < MIN_SUBREQUESTS_PER_LIBRARY) return { name, status: "deferred" };
+
+  let source: Source = "cdnjs";
+  try {
+    const cdnjs = (await fetchCdnjsLibrary(deps.http, name)) ?? { latest: null, versions: [] };
+
+    let upstream: Upstream;
+    let cacheUpdate: { key: string; value: CachedUpstream } | undefined;
+    if (autoupdate.source === "npm") {
+      source = "npm";
+      const key = `npm:${autoupdate.target}`;
+      const cached = deps.cache.get(key);
+      const result = await fetchNpmPackage(deps.http, autoupdate.target, cached?.etag);
+      if (result.status === "not_modified") {
+        if (cached === undefined) throw new InvalidResponseError(autoupdate.target, "304 without a cached copy");
+        upstream = cached.upstream;
+      } else {
+        upstream = result.upstream;
+        if (result.etag !== null) cacheUpdate = { key, value: { etag: result.etag, upstream } };
+      }
+    } else {
+      source = "github";
+      if (deps.githubToken === undefined || deps.githubToken === "") {
+        return { name, status: "error", error: { source, errorClass: "no_token", message: "GITHUB_TOKEN is not set" } };
+      }
+      upstream = await fetchGitTags(deps.http, deps.githubToken, autoupdate.target);
+    }
+
+    return {
+      name,
+      status: "ok",
+      diagnosis: classify(autoupdate, cdnjs, upstream, deps.now),
+      cdnjsLatest: cdnjs.latest,
+      upstreamLatest: upstreamLatest(upstream),
+      ...(cacheUpdate === undefined ? {} : { cacheUpdate }),
+    };
+  } catch (error) {
+    if (error instanceof BudgetExceededError) return { name, status: "deferred" };
+    return { name, status: "error", error: toCheckError(error, source) };
+  }
+}
+
+function upstreamLatest(upstream: Upstream): string | null {
+  if (!upstream.found) return null;
+  return upstream.latest ?? max(upstream.versions.map((v) => v.version)) ?? null;
+}
+
+export function toCheckError(error: unknown, source: Source): CheckError {
+  const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof HttpError) {
+    if (error.status === null) {
+      const cause = error.cause;
+      const timedOut = cause instanceof Error && cause.name === "AbortError";
+      return { source, errorClass: timedOut ? "timeout" : "network", message };
+    }
+    if (error.status === 429 || error.status === 403) return { source, errorClass: "rate_limited", message };
+    return { source, errorClass: error.status >= 500 ? "http_5xx" : "http_4xx", message };
+  }
+  if (error instanceof InvalidResponseError) return { source, errorClass: "invalid_response", message };
+  if (error instanceof UnsupportedSourceError) return { source, errorClass: "unsupported_source", message };
+  // A JSON body that doesn't parse surfaces as a SyntaxError from response.json().
+  if (error instanceof SyntaxError) return { source, errorClass: "invalid_response", message };
+  return { source, errorClass: "internal", message };
+}

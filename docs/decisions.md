@@ -247,3 +247,46 @@ An empty `deprecated` string is npm's way of undeprecating and is ignored.
 can't replace per-library requests. Each response is small and cached by
 Cloudflare for 6 hours; the API has no ETag and publishes no rate limit.
 A 404 means the config exists but cdnjs has no version of it yet.
+
+## 24. A Durable Object coordinates the run, not Queues or D1
+
+SPEC §5 asks for this one. The daily run is about 120 batches that must not
+overlap, must stop at hard caps, and must know where they left off.
+
+- **Queues** spread messages over many consumer invocations in parallel. That
+  is what we don't want: every invocation is a new place where caps have to be
+  enforced and counted, and the delivery order and retries are the queue's,
+  not ours. It also bills per operation on top of the Workers that consume it.
+- **D1** would hold the results fine, but something still has to schedule the
+  batches and hold the run's state; with D1 that would be cron plus a table
+  used as a lock.
+- **One Durable Object** is a single place with strongly consistent state
+  (its own SQLite), a single alarm at a time (so batches never overlap), and
+  `alarm()` runs that are each a new invocation with fresh CPU and subrequest
+  limits. Caps are plain counters in one table.
+
+The cost is that the run is sequential, about 20 minutes a day, which is fine
+for a daily report.
+
+## 25. Run logic outside the Durable Object; check never throws
+
+`src/run/` holds the work of one batch with its dependencies passed in (fetch,
+budget, time, token, ETag cache). The Durable Object only adds storage and
+scheduling, so the logic is tested without it.
+
+`checkLibrary` never throws. Every failure becomes a result with a source and
+an error class (`http_4xx`, `http_5xx`, `rate_limited`, `timeout`, `network`,
+`invalid_response`, `unsupported_source`, `no_token`, `internal`), which is
+what SPEC §8 asks to log and count. Running out of budget isn't an error: the
+library is "deferred" and goes back in the queue for the next batch.
+
+A library that cdnjs answers 404 for is classified with an empty version list
+(`UNKNOWN`, "cdnjs lists no versions"): its config exists but nothing was ever
+published, which is worth seeing in the report.
+
+## 26. Six requests in flight, enforced in the fetch wrapper
+
+Workers allow 6 simultaneous outgoing connections per invocation. A batch runs
+6 workers, each checking one library at a time with up to two requests, so the
+`fetch` given to the sources is wrapped in a small semaphore that never lets
+more than 6 run. The test checks the peak, not just the result.
