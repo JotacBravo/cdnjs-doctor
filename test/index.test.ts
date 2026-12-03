@@ -1,19 +1,91 @@
-import { exports } from "cloudflare:workers";
+import { runInDurableObject } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import type { RunCoordinator } from "../src/coordinator/coordinator";
+import { COORDINATOR_NAME } from "../src/index";
 
-describe("worker fetch handler", () => {
+const get = (path: string, init?: RequestInit) => exports.default.fetch(`https://cdnjs-doctor.test${path}`, init);
+
+/** Writes a finished run and a few results straight into the coordinator's tables. */
+async function seed() {
+  const stub = env.COORDINATOR.getByName(COORDINATOR_NAME);
+  await runInDurableObject(stub, (_: RunCoordinator, state) => {
+    const sql = state.storage.sql;
+    sql.exec(
+      "INSERT INTO runs (date, status, phase, started_at, finished_at, total, checked, lagging) VALUES ('2026-12-03', 'done', 'check', 1, 2, 3, 3, 2)",
+    );
+    sql.exec(
+      "INSERT INTO runs (date, status, phase, started_at, total) VALUES ('2026-12-04', 'running', 'check', 3, 3)",
+    );
+    sql.exec(
+      `INSERT INTO results (date, name, status, category, confidence, evidence, missing, cdnjs_latest, upstream_latest)
+       VALUES ('2026-12-03', 'codemirror', 'ok', 'MISTAGGED_VERSION', 'high', '["cdnjs latest is 6.65.7"]', '[]', '6.65.7', '6.0.2'),
+              ('2026-12-03', 'mermaid', 'ok', 'UP_TO_DATE', 'high', '["cdnjs has 12.4.1"]', '[]', '12.4.1', '12.4.1'),
+              ('2026-12-04', 'codemirror', 'ok', 'UP_TO_DATE', 'high', '[]', '[]', '6.0.2', '6.0.2')`,
+    );
+    sql.exec(
+      `INSERT INTO results (date, name, status, error_source, error_class, error_message)
+       VALUES ('2026-12-03', 'Sortable', 'error', 'github', 'timeout', 'took too long')`,
+    );
+  });
+}
+
+describe("routes", () => {
   it("answers GET / with a health payload", async () => {
-    const response = await exports.default.fetch("https://cdnjs-doctor.test/");
+    const response = await get("/");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual({ name: "cdnjs-doctor", status: "ok" });
   });
 
-  it("answers unknown routes with 404", async () => {
-    const response = await exports.default.fetch("https://cdnjs-doctor.test/nope");
+  it("answers unknown routes with 404 and other methods with 405", async () => {
+    expect((await get("/nope")).status).toBe(404);
+    expect((await get("/api/runs/latest", { method: "POST" })).status).toBe(405);
+  });
 
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "not_found" });
+  it("says when there are no runs yet", async () => {
+    expect((await get("/api/runs/latest")).status).toBe(404);
+    expect(await (await get("/api/libraries")).json()).toEqual({ error: "no_runs_yet" });
+  });
+
+  it("reports the latest run, finished or not", async () => {
+    await seed();
+    const response = await get("/api/runs/latest");
+
+    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(await response.json()).toMatchObject({ date: "2026-12-04", status: "running" });
+  });
+
+  it("lists results of the latest finished run, filtered by category", async () => {
+    const all = await (await get("/api/libraries")).json();
+    expect(all).toMatchObject({ date: "2026-12-03", partial: false, total: 3 });
+
+    const mistagged = await (await get("/api/libraries?category=MISTAGGED_VERSION")).json();
+    expect(mistagged).toMatchObject({
+      total: 1,
+      items: [{ name: "codemirror", evidence: ["cdnjs latest is 6.65.7"], cdnjsLatest: "6.65.7", error: null }],
+    });
+
+    const errors = await (await get("/api/libraries?category=ERROR")).json();
+    expect(errors).toMatchObject({ total: 1, items: [{ name: "Sortable", error: { source: "github", class: "timeout" } }] });
+  });
+
+  it("pages and validates parameters", async () => {
+    const page = await (await get("/api/libraries?limit=1&offset=1")).json();
+    expect(page).toMatchObject({ limit: 1, offset: 1, total: 3, items: [{ name: "codemirror" }] });
+
+    expect((await get("/api/libraries?category=drop%20table")).status).toBe(400);
+    expect(await (await get("/api/libraries?limit=99999")).json()).toMatchObject({ limit: 500 });
+  });
+
+  it("returns one library with its evidence", async () => {
+    expect(await (await get("/api/libraries/codemirror")).json()).toMatchObject({
+      date: "2026-12-03",
+      name: "codemirror",
+      category: "MISTAGGED_VERSION",
+    });
+    expect((await get("/api/libraries/sortable")).status).toBe(404);
+    expect((await get("/api/libraries/%E0%A4%A")).status).toBe(400);
   });
 });

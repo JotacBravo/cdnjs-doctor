@@ -72,6 +72,41 @@ export class RunCoordinator extends DurableObject<Env> {
     return this.sql<RunRow>("SELECT * FROM runs ORDER BY date DESC LIMIT 1")[0] ?? null;
   }
 
+  /**
+   * Results of the latest finished run, or of the one in progress if none has
+   * finished yet (`partial: true`). `category` is a diagnosis category or "ERROR".
+   */
+  results(category: string | null, limit: number, offset: number): ResultsPage {
+    const run = this.reportRun();
+    if (run === null) return { run: null, partial: false, total: 0, items: [] };
+
+    const filter = category === null ? "" : category === "ERROR" ? "AND status = 'error'" : "AND category = ?";
+    const args: SqlStorageValue[] = category === null || category === "ERROR" ? [run.date] : [run.date, category];
+    const total = this.sql<{ n: number }>(`SELECT COUNT(*) AS n FROM results WHERE date = ? ${filter}`, ...args)[0]?.n ?? 0;
+    const rows = this.sql<ResultRow>(
+      `SELECT * FROM results WHERE date = ? ${filter} ORDER BY name LIMIT ? OFFSET ?`,
+      ...args,
+      limit,
+      offset,
+    );
+    return { run, partial: run.status !== "done", total, items: rows.map(toResultItem) };
+  }
+
+  result(name: string): { run: RunRow | null; item: ResultItem | null } {
+    const run = this.reportRun();
+    if (run === null) return { run: null, item: null };
+    const row = this.sql<ResultRow>("SELECT * FROM results WHERE date = ? AND name = ?", run.date, name)[0];
+    return { run, item: row === undefined ? null : toResultItem(row) };
+  }
+
+  private reportRun(): RunRow | null {
+    return (
+      this.sql<RunRow>("SELECT * FROM runs WHERE status = 'done' ORDER BY date DESC LIMIT 1")[0] ??
+      this.sql<RunRow>("SELECT * FROM runs WHERE status = 'running' ORDER BY date DESC LIMIT 1")[0] ??
+      null
+    );
+  }
+
   override async alarm(): Promise<void> {
     const run = this.sql<RunRow>("SELECT * FROM runs WHERE status = 'running' ORDER BY date LIMIT 1")[0];
     if (run === undefined) return;
@@ -293,6 +328,61 @@ export class RunCoordinator extends DurableObject<Env> {
   private sql<T extends Record<string, SqlStorageValue>>(query: string, ...bindings: SqlStorageValue[]): T[] {
     return this.ctx.storage.sql.exec<T>(query, ...bindings).toArray();
   }
+}
+
+interface ResultRow extends Record<string, SqlStorageValue> {
+  date: string;
+  name: string;
+  status: string;
+  category: string | null;
+  confidence: string | null;
+  evidence: string | null;
+  missing: string | null;
+  cdnjs_latest: string | null;
+  upstream_latest: string | null;
+  error_source: string | null;
+  error_class: string | null;
+  error_message: string | null;
+}
+
+export interface ResultItem {
+  name: string;
+  status: string;
+  category: string | null;
+  confidence: string | null;
+  evidence: string[];
+  missing: string[];
+  cdnjsLatest: string | null;
+  upstreamLatest: string | null;
+  error: { source: string | null; class: string | null; message: string | null } | null;
+}
+
+export interface ResultsPage {
+  run: RunRow | null;
+  partial: boolean;
+  total: number;
+  items: ResultItem[];
+}
+
+function toResultItem(row: ResultRow): ResultItem {
+  return {
+    name: row.name,
+    status: row.status,
+    category: row.category,
+    confidence: row.confidence,
+    evidence: parseStringList(row.evidence),
+    missing: parseStringList(row.missing),
+    cdnjsLatest: row.cdnjs_latest,
+    upstreamLatest: row.upstream_latest,
+    error:
+      row.status === "error" ? { source: row.error_source, class: row.error_class, message: row.error_message } : null,
+  };
+}
+
+function parseStringList(text: string | null): string[] {
+  if (text === null) return [];
+  const value: unknown = JSON.parse(text);
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
 function toConfig(row: { name: string; path: string; config: string }): LibraryConfig | null {
