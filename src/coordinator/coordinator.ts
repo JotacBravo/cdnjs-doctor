@@ -52,18 +52,29 @@ export class RunCoordinator extends DurableObject<Env> {
   }
 
   /** Starts the run for `date` (YYYY-MM-DD) unless that date already has one. */
+  /**
+   * Starts the run for `date` (YYYY-MM-DD). A date that already has a run is
+   * refused, unless that run failed: then it starts over from scratch. Only
+   * the cron calls this, so a failed run is never retried on its own.
+   */
   async startRun(date: string): Promise<{ started: boolean; reason?: string }> {
     if (!DATE.test(date)) return { started: false, reason: `invalid date ${date}` };
-    const existing = this.sql<{ status: string }>("SELECT status FROM runs WHERE date = ?", date)[0];
-    if (existing !== undefined) return { started: false, reason: `run for ${date} already exists (${existing.status})` };
     const running = this.sql<{ date: string }>("SELECT date FROM runs WHERE status = 'running'")[0];
     if (running !== undefined) return { started: false, reason: `run for ${running.date} is still running` };
+    const existing = this.sql<{ status: string }>("SELECT status FROM runs WHERE date = ?", date)[0];
+    if (existing !== undefined && existing.status !== "failed") {
+      return { started: false, reason: `run for ${date} already exists (${existing.status})` };
+    }
 
-    this.ctx.storage.sql.exec(
-      "INSERT INTO runs (date, status, phase, started_at) VALUES (?, 'running', 'load', ?)",
-      date,
-      this.clock(),
-    );
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("DELETE FROM results WHERE date = ?", date);
+      this.ctx.storage.sql.exec("DELETE FROM runs WHERE date = ?", date);
+      this.ctx.storage.sql.exec(
+        "INSERT INTO runs (date, status, phase, started_at) VALUES (?, 'running', 'load', ?)",
+        date,
+        this.clock(),
+      );
+    });
     await this.ctx.storage.setAlarm(this.clock());
     return { started: true };
   }
@@ -182,7 +193,11 @@ export class RunCoordinator extends DurableObject<Env> {
           this.setMeta("packages_etag", tarball.etag);
           this.setMeta("packages_commit", parsed.commit);
         });
-        if (parsed.errors.length > 0) note = `${String(parsed.errors.length)} configs could not be read`;
+        const notes: string[] = [];
+        if (parsed.errors.length > 0) notes.push(`${String(parsed.errors.length)} configs could not be read`);
+        const dropped = parsed.duplicates.reduce((n, d) => n + d.dropped.length, 0);
+        if (dropped > 0) notes.push(`${String(dropped)} duplicate config${dropped === 1 ? "" : "s"} skipped`);
+        note = notes.length > 0 ? notes.join("; ") : null;
       }
     } finally {
       this.addSubrequests(run.date, http);

@@ -49,6 +49,37 @@ describe("parsePackages", () => {
     expect(result.withoutAutoupdate).toEqual(["packages/1/1140.json"]);
   });
 
+  it("keeps one config per name: the one whose file matches the name", () => {
+    // Real pair from cdnjs/packages: packages/a/angular-morris-chart.json also says "angular-morris".
+    const config = (fileMap: string) =>
+      JSON.stringify({ name: "angular-morris", autoupdate: { source: "npm", target: "angular-morris", fileMap: [{ basePath: "", files: [fileMap] }] } });
+    const r = parsePackages(
+      readTar(
+        realPackagesTar([
+          { path: "packages-master/packages/a/angular-morris-chart.json", content: config("chart/*") },
+          { path: "packages-master/packages/a/angular-morris.json", content: config("dist/*") },
+        ]),
+      ),
+    );
+
+    const morris = r.libraries.filter((l) => l.name === "angular-morris");
+    expect(morris.map((l) => [l.path, l.autoupdate.fileMap?.[0]?.files[0]])).toEqual([["packages/a/angular-morris.json", "dist/*"]]);
+    expect(r.duplicates).toEqual([{ name: "angular-morris", kept: "packages/a/angular-morris.json", dropped: ["packages/a/angular-morris-chart.json"] }]);
+  });
+
+  it("falls back to the first path when no file matches the name", () => {
+    const config = JSON.stringify({ name: "shared", autoupdate: { source: "npm", target: "shared", fileMap: [] } });
+    const r = parsePackages(
+      readTar(
+        realPackagesTar([
+          { path: "packages-master/packages/z/zeta.json", content: config },
+          { path: "packages-master/packages/b/beta.json", content: config },
+        ]),
+      ),
+    );
+    expect(r.duplicates).toEqual([{ name: "shared", kept: "packages/b/beta.json", dropped: ["packages/z/zeta.json"] }]);
+  });
+
   it("records broken configs and keeps going", () => {
     const r = parsePackages(
       readTar(

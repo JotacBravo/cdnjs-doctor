@@ -116,6 +116,23 @@ describe("RunCoordinator", () => {
     expect(await stub.startRun("not-a-date")).toMatchObject({ started: false });
   });
 
+  it("lets a failed run start again on the same date, but never a finished one", async () => {
+    const routes = defaultRoutes();
+    let tarballUp = false;
+    const { stub } = await setup("restart-failed", {
+      routes: { ...routes, [TARBALL]: (req) => (tarballUp ? routes[TARBALL]?.(req) ?? { status: 599, body: null } : { status: 404, body: null }) },
+    });
+    await stub.startRun("2026-12-04");
+    await drain(stub);
+    expect(await stub.latestRun()).toMatchObject({ status: "failed" });
+
+    tarballUp = true;
+    expect(await stub.startRun("2026-12-04")).toEqual({ started: true });
+    await drain(stub);
+    expect(await stub.latestRun()).toMatchObject({ date: "2026-12-04", status: "done", checked: 7, alarms: 3, note: null });
+    expect(await stub.startRun("2026-12-04")).toMatchObject({ started: false });
+  });
+
   it("reuses the library list and npm copies the next day (ETag 304s)", async () => {
     const { stub, fake } = await setup("next-day");
     await stub.startRun("2026-12-04");
@@ -138,6 +155,23 @@ describe("RunCoordinator", () => {
 
     const rows = await query<{ name: string }>(stub, "SELECT name FROM libraries WHERE lower(name) = 'sortable' ORDER BY name");
     expect(rows.map((r) => r.name)).toEqual(["Sortable", "sortable"]);
+  });
+
+  // Regression: the first real run failed with "UNIQUE constraint failed: libraries.name"
+  // because cdnjs/packages has configs that share a name.
+  it("loads a tarball where two configs share a name", async () => {
+    const duplicate = JSON.stringify({ name: "codemirror", autoupdate: { source: "npm", target: "codemirror", fileMap: [] } });
+    const routes = defaultRoutes();
+    const { stub } = await setup("duplicate-names", {
+      routes: {
+        ...routes,
+        [TARBALL]: async () => new Response(await gzip(realPackagesTar([{ path: "packages-master/packages/c/codemirror-copy.json", content: duplicate }]))),
+      },
+    });
+    await stub.startRun("2026-12-04");
+    await drain(stub);
+
+    expect(await stub.latestRun()).toMatchObject({ status: "done", total: 7, checked: 7, note: "1 duplicate config skipped" });
   });
 
   it("records per-library errors and keeps going", async () => {

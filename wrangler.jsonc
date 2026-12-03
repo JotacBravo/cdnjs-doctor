@@ -15,8 +15,9 @@
     "RunCoordinator": { "type": "durable-object", "storage": "sqlite" }
   },
   "triggers": {
-    // Once a day. 17:30 UTC only for the first real run; back to 06:00 after.
-    "crons": ["30 17 * * *"]
+    // Once a day at 06:00 UTC. See docs/decisions.md.
+    // 18:30 is temporary, to rerun 2026-12-03 after its failed first run; remove after.
+    "crons": ["0 6 * * *", "30 18 * * *"]
   },
   // Caps per invocation, well under the Paid defaults (30 s CPU, 10,000
   // subrequests). See "Cost limits" in SPEC.md.

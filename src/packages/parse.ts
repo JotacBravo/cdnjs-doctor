@@ -16,13 +16,19 @@ export interface ParseResult {
   /** Configs with no autoupdate block: cdnjs doesn't update these. */
   withoutAutoupdate: string[];
   errors: { path: string; reason: string }[];
+  /**
+   * Names used by more than one config. cdnjs identifies a library by name,
+   * so only one config per name is kept (see `pickConfig`).
+   */
+  duplicates: { name: string; kept: string; dropped: string[] }[];
 }
 
 const CONFIG_PATH = /^[^/]+\/(packages\/[a-z0-9]\/[^/]+\.json)$/;
 const decoder = new TextDecoder();
 
 export function parsePackages(entries: Iterable<TarEntry>): ParseResult {
-  const result: ParseResult = { commit: null, libraries: [], withoutAutoupdate: [], errors: [] };
+  const result: ParseResult = { commit: null, libraries: [], withoutAutoupdate: [], errors: [], duplicates: [] };
+  const byName = new Map<string, [LibraryConfig, ...LibraryConfig[]]>();
 
   for (const entry of entries) {
     if (entry.type === "global") {
@@ -43,10 +49,33 @@ export function parsePackages(entries: Iterable<TarEntry>): ParseResult {
     const parsed = toLibraryConfig(json, path);
     if (typeof parsed === "string") result.errors.push({ path, reason: parsed });
     else if (parsed === null) result.withoutAutoupdate.push(path);
-    else result.libraries.push(parsed);
+    else {
+      const same = byName.get(parsed.name);
+      if (same === undefined) byName.set(parsed.name, [parsed]);
+      else same.push(parsed);
+    }
   }
 
+  for (const [name, configs] of byName) {
+    const kept = pickConfig(name, configs);
+    result.libraries.push(kept);
+    if (configs.length > 1) {
+      const dropped = configs.filter((c) => c !== kept).map((c) => c.path).sort();
+      result.duplicates.push({ name, kept: kept.path, dropped });
+    }
+  }
   return result;
+}
+
+/**
+ * Among configs that share a name, keeps the one whose file is named after
+ * the library (packages/a/angular-morris.json over angular-morris-chart.json),
+ * else the first by path. In the real repo the pairs only differ in fileMap,
+ * which the classifier doesn't read.
+ */
+function pickConfig(name: string, [first, ...rest]: [LibraryConfig, ...LibraryConfig[]]): LibraryConfig {
+  const sorted = [first, ...rest].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return sorted.find((c) => c.path.endsWith(`/${name}.json`)) ?? sorted[0] ?? first;
 }
 
 /** A LibraryConfig, null when there's no autoupdate block, or the reason it's invalid. */

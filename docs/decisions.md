@@ -342,3 +342,25 @@ only) as a second line of defence. No JavaScript, no external assets.
 Not used yet: the Cache API. The docs don't confirm it works on a
 `workers.dev`-only Worker, so responses rely on `Cache-Control: max-age=300`
 and the account spend limit for now. To revisit with a custom domain.
+
+## 31. Configs that share a name: keep one, report the rest
+
+The first real run (2026-12-03, 17:30 UTC) failed in the load phase after one
+request: `UNIQUE constraint failed: libraries.name`. cdnjs/packages has four
+names used by two configs each: `angular-morris`, `css-social-buttons`
+(`c/css-social-buttons.json` and `z/zocial.json`), `file-uploader` and
+`jquery.nicescroll`. Each pair has the same source and target; only one pair
+differs, in `fileMap`, which the classifier doesn't read.
+
+Since cdnjs identifies a library by name, each pair is one library. The parser
+keeps the config whose file is named after the library (else the first by
+path) and lists the others in `duplicates`; the run's note says how many were
+skipped. The caps did their job: the failure cost one subrequest and nothing
+was retried.
+
+## 32. A failed run can start again on the same date
+
+"One run per date" stays for finished runs. A failed run's date can be started
+again, which clears its partial results. Only the cron calls `startRun`, so
+this never loops on its own. Used once, with a temporary second cron at
+18:30 UTC, to rerun 2026-12-03 after the fix above.
