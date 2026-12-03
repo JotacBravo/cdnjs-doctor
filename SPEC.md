@@ -5,18 +5,21 @@
 cdnjs keeps ~4,600 libraries up to date through an auto-update bot driven by the
 JSON configs in `cdnjs/packages` (`packages/<first-letter>/<name>.json`).
 When a library stops updating, nobody notices until a user opens an
-"Update Request" issue, sometimes months later. Causes seen in real issues:
+"Update Request" issue, sometimes months later. Causes confirmed in real issues:
 
-| Case | What happened |
+| Case | Confirmed cause |
 |---|---|
-| canvasXpress (packages#2198) | Upstream versions are not 3-part semver, so new releases sort as older |
-| shaka-player (packages#1890) | A non-standard version (`4.9.2-caf1`) is suspected to have halted later releases |
-| codemirror (packages#2302) | A mis-tagged `6.65.7` (really 5.65.7) ranks as the latest version |
-| Turf.js (packages#1943) | Stuck on a prerelease (`7.0.0-alpha.111`) |
-| mermaid (cdnjs#14263) | Several releases skipped while an older patch line was picked up |
-| alpinejs (packages#2115) | Files under a version path contain a different version |
+| canvasXpress ([packages#2198](https://github.com/cdnjs/packages/pull/2198#issuecomment-5525726704)) | Upstream versions are not 3-part semver, so new releases sort below `24.8.1` |
+| codemirror ([packages#2302](https://github.com/cdnjs/packages/issues/2302)) | A mis-tagged `6.65.7` (really 5.65.7, deprecated on npm) is reported as the latest version |
+| mermaid ([cdnjs#14263](https://github.com/cdnjs/cdnjs/issues/14263#issuecomment-6602207024)) | (a) a per-version file limit in the bot, since fixed; (b) the bot skips releases published before the newest version it already has, so `11.16.0`/`11.16.1` were skipped after `10.9.8` |
 
-Maintainers currently triage these one issue at a time, after a user reports them.
+Cases looked at and left out: shaka-player (packages#1890) and Turf.js
+(packages#1943) were closed once fixed, with no cause given; alpinejs
+(packages#2115) was an upstream packaging mistake, not a cdnjs one.
+
+From September 2024 to June 2026 the bot was stopped for every library while
+Cloudflare rebuilt it (cdnjs#14263). The new bot is still catching up, and
+maintainers diagnose stuck libraries by hand, one issue at a time.
 
 ## 2. Goal
 
@@ -77,29 +80,32 @@ consistent run state, alarms for retries) instead of Queues or D1, and
 
 ## 6. Diagnosis rules
 
-The classifier is a pure function: `(config, cdnjsVersions, upstreamVersions, now) -> Diagnosis`,
-with no I/O. A `Diagnosis` is `{ category, confidence, evidence: string[] }`.
+The classifier is a pure function: `(config, cdnjs, upstream, now) -> Diagnosis`,
+with no I/O. `cdnjs` carries the version list and the latest version the cdnjs
+API reports. A `Diagnosis` is `{ category, confidence, evidence: string[], missing: string[] }`.
 
-| Category | Rule (first draft, to refine with real cases) |
+Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
+
+| Category | Rule |
 |---|---|
-| `UP_TO_DATE` | cdnjs has upstream's latest stable version |
-| `QUEUE_LAG` | missing release is younger than 72 h |
-| `NON_SEMVER_UPSTREAM` | upstream releases are not valid 3-part semver |
-| `PRERELEASE_BLOCKING` | cdnjs latest is a prerelease, or a prerelease outranks the newest stable |
-| `MISTAGGED_VERSION` | cdnjs highest version is deprecated upstream or far ahead of the real line |
-| `IGNORED_BY_CONFIG` | missing version matches `ignoreVersions` |
-| `SOURCE_BROKEN` | npm package / git repo in `target` not found, renamed or deprecated |
-| `FILEMAP_NO_MATCH` *(optional)* | new release's files don't match `fileMap` globs |
+| `SOURCE_BROKEN` | npm package / git repo in `target` not found, or the package is deprecated |
+| `MISTAGGED_VERSION` | cdnjs latest is deprecated upstream, or above npm's `latest` tag |
+| `NON_SEMVER_UPSTREAM` | upstream has non-semver releases that look newer than cdnjs latest |
+| `PRERELEASE_BLOCKING` | cdnjs reports a prerelease as latest while a stable release exists |
+| `IGNORED_BY_CONFIG` | upstream latest stable matches `ignoreVersions` |
+| `UP_TO_DATE` | no stable release is missing |
+| `QUEUE_LAG` | every missing release is younger than 72 h |
+| `SKIPPED_OLDER_RELEASE` | every missing release was published before a version cdnjs already has |
 | `UNKNOWN` | lagging but no rule matched; needs a human |
-
-Rules run in order and the first match wins. The order and the reasons for it
-go in `docs/decisions.md`.
+| `FILEMAP_NO_MATCH` *(optional, not built)* | new release's files don't match `fileMap` globs |
 
 ## 7. Evaluation
 
 1. Fixtures from real issues: for each case in §1 (and more from the
    "Update Request" label), a fixture of the versions and config at the time,
-   plus the cause the maintainers confirmed. The classifier must agree.
+   plus the cause the maintainers confirmed. The classifier must agree, or
+   return `UNKNOWN` when the cause can't be seen from outside (mermaid's file
+   limit).
 2. Precision on live data: after a real run, check by hand a random sample
    of 30 libraries flagged as stuck. Report precision overall and per category
    in the README, with the sample listed.

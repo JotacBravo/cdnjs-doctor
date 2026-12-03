@@ -45,3 +45,64 @@ supports; a later date makes local dev and tests complain.
 and the Vitest plugin use. It only runs in local tooling, not in the deployed
 Worker, and the suggested fix downgrades the plugin to 0.0.0. Left as is until
 wrangler ships an update.
+
+## 8. Fixtures only from confirmed causes
+
+Of the six issues first listed in the spec, three have a cause confirmed by a
+maintainer or by npm itself (canvasXpress, codemirror, mermaid). The other
+three were closed with no cause, or the problem was upstream. Testing against a
+guessed cause would only test my guess, so those three aren't fixtures.
+
+The codemirror and mermaid fixtures use real version lists fetched on
+2026-12-03, cut back to the date of the issue. Mermaid's earlier state is
+rebuilt by also removing the versions the thread says were missing then. The
+canvasXpress fixture only has the versions named in the thread. Each fixture
+says how it was built in its `notes` field.
+
+## 9. "cdnjs latest" is what the API reports, not computed
+
+api.cdnjs.com returns `version: "12.4.1"` for mermaid while `13.0.0-alpha.4`
+is also on cdnjs, so the API's latest is the highest *stable* version. The
+classifier takes that field as input instead of recomputing it. Side effect:
+`PRERELEASE_BLOCKING` (cdnjs reporting a prerelease as latest) can only happen
+for a library with no stable release on cdnjs. I kept the rule, with synthetic
+tests, but have no real case for it.
+
+## 10. Own semver comparison instead of the `semver` package
+
+The rule that matters is cdnjs's: anything that isn't 3-part semver sorts below
+every valid version (canvasXpress). `semver` would need options and wrappers to
+behave like that, and it's an extra dependency. The comparison is ~90 lines in
+`src/classify/semver.ts`, tested against the precedence examples in the semver
+spec.
+
+## 11. Rule order
+
+1. `SOURCE_BROKEN`: with no upstream there's nothing to compare against.
+2. `MISTAGGED_VERSION`: a bad latest makes cdnjs look ahead of upstream, which
+   would otherwise read as up to date (codemirror).
+3. `NON_SEMVER_UPSTREAM`: for git sources there's no `latest` tag, so the
+   newest valid semver tag would also look up to date (canvasXpress).
+4. `PRERELEASE_BLOCKING`: also about the reported latest being wrong.
+5. `IGNORED_BY_CONFIG`, then `UP_TO_DATE`: the config is a deliberate choice,
+   so it's reported before saying everything is fine.
+6. `QUEUE_LAG`, then `SKIPPED_OLDER_RELEASE`: only for releases older than 72 h.
+7. `UNKNOWN` otherwise.
+
+Rules 1 to 4 look at what cdnjs reports as latest; rules 5 to 7 look at which
+stable releases are missing. A release only counts as missing if it's above the
+oldest version cdnjs has, so history from before the library was added isn't
+flagged. Deprecated releases and prereleases don't count as missing.
+
+`SKIPPED_OLDER_RELEASE` is medium confidence: it rests on one comment
+describing the bot, and it says why a release was skipped, not that the bot
+still behaves that way. When only some missing releases fit it, the result is
+`UNKNOWN`, with the ones that fit listed as evidence (mermaid on 2026-09-26,
+where the real cause was the file limit).
+
+## 12. `ignoreVersions` read as full-string regex (to confirm)
+
+Configs have entries like `"0.0.4[3-6]"` (Turf.js), which works as a regex or
+a glob. I treat each entry as an anchored regex, and as a literal string if it
+isn't a valid regex. Still to check against the bot's code or with the
+maintainers before relying on `IGNORED_BY_CONFIG` results.

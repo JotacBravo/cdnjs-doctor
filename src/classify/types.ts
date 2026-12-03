@@ -1,0 +1,55 @@
+/** `autoupdate` block of a cdnjs/packages config. */
+export interface AutoupdateConfig {
+  source: "npm" | "git";
+  target: string;
+  fileMap?: { basePath: string; files: string[] }[];
+  ignoreVersions?: string[];
+}
+
+/** What api.cdnjs.com reports for a library. */
+export interface CdnjsLibrary {
+  /** The API's `version` field: the highest stable version, not the highest overall. */
+  latest: string | null;
+  versions: string[];
+}
+
+export interface UpstreamVersion {
+  version: string;
+  /** Epoch ms. Unknown for git tags unless we look up the commit. */
+  publishedAt?: number;
+  /** npm deprecation message, if any. */
+  deprecated?: string;
+}
+
+export type Upstream =
+  | { found: false }
+  | {
+      found: true;
+      versions: UpstreamVersion[];
+      /** npm `dist-tags.latest`. Absent for git. */
+      latest?: string;
+      /** npm package-level deprecation message. */
+      deprecated?: string;
+    };
+
+export type Category =
+  | "UP_TO_DATE"
+  | "QUEUE_LAG"
+  | "NON_SEMVER_UPSTREAM"
+  | "PRERELEASE_BLOCKING"
+  | "MISTAGGED_VERSION"
+  | "IGNORED_BY_CONFIG"
+  | "SOURCE_BROKEN"
+  | "SKIPPED_OLDER_RELEASE"
+  | "UNKNOWN";
+
+export type Confidence = "high" | "medium" | "low";
+
+export interface Diagnosis {
+  category: Category;
+  confidence: Confidence;
+  /** Human-readable facts the category is based on. */
+  evidence: string[];
+  /** Upstream versions that should be on cdnjs but aren't. */
+  missing: string[];
+}
