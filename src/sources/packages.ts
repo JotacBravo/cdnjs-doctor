@@ -1,4 +1,4 @@
-import { getWithRetry, HttpError, type HttpClient } from "./http";
+import { request, HttpError, type HttpClient } from "./http";
 
 export const PACKAGES_TARBALL_URL = "https://codeload.github.com/cdnjs/packages/tar.gz/refs/heads/master";
 
@@ -28,7 +28,7 @@ export async function fetchPackagesTarball(
   etag?: string,
   maxBytes = MAX_TARBALL_BYTES,
 ): Promise<TarballResult> {
-  const response = await getWithRetry(client, PACKAGES_TARBALL_URL, {
+  const response = await request(client, PACKAGES_TARBALL_URL, {
     ...(etag === undefined ? {} : { etag }),
   });
 

@@ -1,4 +1,4 @@
-// Every outbound request goes through getWithRetry: it sends a User-Agent,
+// Every outbound request goes through request(): it sends a User-Agent,
 // times out, retries 429/5xx with backoff, and counts attempts against a
 // budget so a run can't make more subrequests than it was given (SPEC §10).
 
@@ -18,6 +18,9 @@ export interface HttpClient {
 }
 
 export interface RequestOptions {
+  method?: "GET" | "POST";
+  body?: string;
+  headers?: Record<string, string>;
   etag?: string;
   accept?: string;
 }
@@ -30,8 +33,16 @@ export class HttpError extends Error {
     readonly attempts: number,
     options?: ErrorOptions,
   ) {
-    super(`GET ${url} failed after ${String(attempts)} attempt(s)${status === null ? "" : `, last status ${String(status)}`}`, options);
+    super(`${url} failed after ${String(attempts)} attempt(s)${status === null ? "" : `, last status ${String(status)}`}`, options);
     this.name = "HttpError";
+  }
+}
+
+/** A response that arrived fine but doesn't have the expected shape. */
+export class InvalidResponseError extends Error {
+  constructor(readonly url: string, reason: string) {
+    super(`${url}: ${reason}`);
+    this.name = "InvalidResponseError";
   }
 }
 
@@ -61,17 +72,19 @@ export class SubrequestBudget {
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Returns the response for any status except 429 and 5xx, which are retried.
- * 304, 404 and other 4xx are for the caller to handle.
+ * Returns the response for any status except the retryable ones: 429, 5xx,
+ * and 403 with a Retry-After (GitHub's secondary rate limit). 304, 404 and
+ * other 4xx are for the caller to handle.
  */
-export async function getWithRetry(client: HttpClient, url: string, options: RequestOptions = {}): Promise<Response> {
+export async function request(client: HttpClient, url: string, options: RequestOptions = {}): Promise<Response> {
   const retries = client.retries ?? 3;
   const timeoutMs = client.timeoutMs ?? 15_000;
   const baseDelayMs = client.baseDelayMs ?? 500;
   const maxDelayMs = client.maxDelayMs ?? 30_000;
   const sleep = client.sleep ?? defaultSleep;
 
-  const headers = new Headers({ "user-agent": client.userAgent ?? USER_AGENT });
+  const headers = new Headers(options.headers);
+  headers.set("user-agent", client.userAgent ?? USER_AGENT);
   if (options.accept !== undefined) headers.set("accept", options.accept);
   if (options.etag !== undefined) headers.set("if-none-match", options.etag);
 
@@ -87,7 +100,12 @@ export async function getWithRetry(client: HttpClient, url: string, options: Req
     }, timeoutMs);
     let response: Response | undefined;
     try {
-      response = await client.fetch(url, { headers, signal: controller.signal });
+      response = await client.fetch(url, {
+        method: options.method ?? "GET",
+        headers,
+        ...(options.body === undefined ? {} : { body: options.body }),
+        signal: controller.signal,
+      });
     } catch (error) {
       lastError = error;
       lastStatus = null;
@@ -97,17 +115,17 @@ export async function getWithRetry(client: HttpClient, url: string, options: Req
 
     let delay = baseDelayMs * 2 ** (attempt - 1);
     if (response !== undefined) {
-      if (response.status !== 429 && response.status < 500) return response;
-      lastStatus = response.status;
       const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+      const retryable =
+        response.status === 429 || response.status >= 500 || (response.status === 403 && retryAfter !== null);
+      if (!retryable) return response;
+
+      lastStatus = response.status;
+      await response.body?.cancel();
       if (retryAfter !== null) {
-        if (retryAfter > maxDelayMs) {
-          await response.body?.cancel();
-          throw new HttpError(url, lastStatus, attempt);
-        }
+        if (retryAfter > maxDelayMs) throw new HttpError(url, lastStatus, attempt);
         delay = retryAfter;
       }
-      await response.body?.cancel();
     }
 
     if (attempt <= retries) await sleep(Math.min(delay, maxDelayMs));
@@ -120,4 +138,9 @@ export async function getWithRetry(client: HttpClient, url: string, options: Req
 function parseRetryAfter(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value.trim())) return null;
   return Number(value.trim()) * 1000;
+}
+
+/** Reads a JSON body. Typed as unknown: every caller validates the shape. */
+export function readJson(response: Response): Promise<unknown> {
+  return response.json<unknown>();
 }
