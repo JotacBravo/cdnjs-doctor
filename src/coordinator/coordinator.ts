@@ -92,6 +92,31 @@ export class RunCoordinator extends DurableObject<Env> {
     return { run, partial: run.status !== "done", total, items: rows.map(toResultItem) };
   }
 
+  /** What the HTML report shows: counts per category and the libraries that need a look. */
+  report(limit: number): ReportData {
+    const run = this.reportRun();
+    if (run === null) return { run: null, partial: false, counts: {}, lagging: [], laggingTotal: 0 };
+
+    const counts: Record<string, number> = {};
+    for (const row of this.sql<{ key: string; n: number }>(
+      `SELECT CASE WHEN status = 'error' THEN 'ERROR' ELSE category END AS key, COUNT(*) AS n
+       FROM results WHERE date = ? GROUP BY key`,
+      run.date,
+    )) {
+      counts[row.key] = row.n;
+    }
+    const lagging = this.sql<ResultRow>(
+      `SELECT * FROM results WHERE date = ? AND status = 'ok' AND category != 'UP_TO_DATE'
+       ORDER BY category, name LIMIT ?`,
+      run.date,
+      limit,
+    );
+    const laggingTotal = Object.entries(counts)
+      .filter(([key]) => key !== "UP_TO_DATE" && key !== "ERROR")
+      .reduce((sum, [, n]) => sum + n, 0);
+    return { run, partial: run.status !== "done", counts, lagging: lagging.map(toResultItem), laggingTotal };
+  }
+
   result(name: string): { run: RunRow | null; item: ResultItem | null } {
     const run = this.reportRun();
     if (run === null) return { run: null, item: null };
@@ -362,6 +387,15 @@ export interface ResultsPage {
   partial: boolean;
   total: number;
   items: ResultItem[];
+}
+
+export interface ReportData {
+  run: RunRow | null;
+  partial: boolean;
+  /** Results per category, with errors under "ERROR". */
+  counts: Record<string, number>;
+  lagging: ResultItem[];
+  laggingTotal: number;
 }
 
 function toResultItem(row: ResultRow): ResultItem {

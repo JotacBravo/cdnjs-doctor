@@ -1,3 +1,5 @@
+import { renderReport } from "./report/html";
+
 export { RunCoordinator } from "./coordinator/coordinator";
 
 /** There is one coordinator for the whole service. */
@@ -16,6 +18,7 @@ const CATEGORIES = new Set([
   "ERROR",
 ]);
 const MAX_LIMIT = 500;
+const REPORT_ROWS = 200;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -34,9 +37,20 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  if (path === "/") return json({ name: "cdnjs-doctor", status: "ok" });
+  if (path === "/api/health") return json({ name: "cdnjs-doctor", status: "ok" });
 
   const coordinator = env.COORDINATOR.getByName(COORDINATOR_NAME);
+
+  if (path === "/") {
+    return new Response(renderReport(await coordinator.report(REPORT_ROWS)), {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=300",
+        // No scripts, no external resources: a second line of defence behind escaping.
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      },
+    });
+  }
 
   if (path === "/api/runs/latest") {
     const run = await coordinator.latestRun();

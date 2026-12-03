@@ -326,3 +326,19 @@ after the day the cron was due (`scheduledTime`), not the day it ran.
 that tests replace through `runInDurableObject`. Tests set the clock to 2099
 so alarms are always in the future and never fire on their own; each alarm is
 run with `runDurableObjectAlarm`, which keeps the tests deterministic.
+
+## 30. HTML report: server-rendered, escaped, no scripts
+
+`GET /` is a plain HTML page built from the latest finished run (or the one in
+progress, marked partial): counts per category, then the libraries that aren't
+up to date with both versions and the first line of evidence, up to 200 rows.
+The full lists stay in the JSON API. The health check moved to `/api/health`.
+
+Library names come from cdnjs/packages and evidence quotes npm deprecation
+messages, so everything is escaped, with a test that uses a `<script>` name.
+The page sends `Content-Security-Policy: default-src 'none'` (inline styles
+only) as a second line of defence. No JavaScript, no external assets.
+
+Not used yet: the Cache API. The docs don't confirm it works on a
+`workers.dev`-only Worker, so responses rely on `Cache-Control: max-age=300`
+and the account spend limit for now. To revisit with a custom domain.

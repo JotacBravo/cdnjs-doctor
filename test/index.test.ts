@@ -31,8 +31,8 @@ async function seed() {
 }
 
 describe("routes", () => {
-  it("answers GET / with a health payload", async () => {
-    const response = await get("/");
+  it("answers GET /api/health with a health payload", async () => {
+    const response = await get("/api/health");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
@@ -47,6 +47,7 @@ describe("routes", () => {
   it("says when there are no runs yet", async () => {
     expect((await get("/api/runs/latest")).status).toBe(404);
     expect(await (await get("/api/libraries")).json()).toEqual({ error: "no_runs_yet" });
+    expect(await (await get("/")).text()).toContain("No run yet.");
   });
 
   it("reports the latest run, finished or not", async () => {
@@ -87,5 +88,17 @@ describe("routes", () => {
     });
     expect((await get("/api/libraries/sortable")).status).toBe(404);
     expect((await get("/api/libraries/%E0%A4%A")).status).toBe(400);
+  });
+
+  it("serves the HTML report with a strict CSP", async () => {
+    const response = await get("/");
+    const html = await response.text();
+
+    expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(html).toContain("Run of 2026-12-03");
+    expect(html).toContain('<a href="/api/libraries/codemirror">codemirror</a>');
+    expect(html).toContain("<code>MISTAGGED_VERSION</code></a></td><td class=\"n\">1</td>");
+    expect(html).not.toContain(">mermaid<");
   });
 });
