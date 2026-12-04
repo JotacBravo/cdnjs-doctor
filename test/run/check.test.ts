@@ -96,6 +96,29 @@ describe("checkLibrary", () => {
     expect(result).toMatchObject({ status: "ok", diagnosis: { category: "SOURCE_BROKEN" }, upstreamLatest: null });
   });
 
+  it("finds the scoped successor of an unpublished package (tsparticles)", async () => {
+    const lib: LibraryConfig = {
+      name: "tsparticles-path-polygon",
+      path: "p",
+      autoupdate: { source: "npm", target: "tsparticles-path-polygon", fileMap: [] },
+    };
+    const { fetch, calls } = router({
+      [CDNJS]: { status: 200, body: { version: "2.12.0", versions: ["2.12.0"] } },
+      [`${NPM}tsparticles-path-polygon`]: {
+        status: 200,
+        body: { name: "tsparticles-path-polygon", time: { unpublished: { time: "2026-02-03T08:16:53.075Z" } } },
+      },
+      [`${NPM}@tsparticles%2Fpath-polygon`]: { status: 200, body: { "dist-tags": { latest: "4.6.0" }, versions: {} } },
+    });
+    const result = await checkLibrary(lib, deps(fetch));
+
+    expect(calls).toContain(`${NPM}@tsparticles%2Fpath-polygon`);
+    expect(result).toMatchObject({
+      status: "ok",
+      diagnosis: { category: "SOURCE_BROKEN", suggestion: 'point autoupdate.target at "@tsparticles/path-polygon"' },
+    });
+  });
+
   it.each([
     ["5xx after retries", { status: 503, body: null }, "http_5xx"],
     ["4xx", { status: 400, body: { error: true } }, "http_4xx"],

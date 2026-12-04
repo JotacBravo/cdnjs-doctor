@@ -82,7 +82,8 @@ consistent run state, alarms for retries) instead of Queues or D1, and
 
 The classifier is a pure function: `(config, cdnjs, upstream, now) -> Diagnosis`,
 with no I/O. `cdnjs` carries the version list and the latest version the cdnjs
-API reports. A `Diagnosis` is `{ category, confidence, evidence: string[], missing: string[] }`.
+API reports. A `Diagnosis` is `{ category, confidence, evidence: string[], missing: string[], suggestion? }`,
+where `suggestion` is one config change a maintainer could make, when there is one.
 
 Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
 

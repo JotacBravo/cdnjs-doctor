@@ -6,7 +6,7 @@ import { fetchCdnjsLibrary, fetchCdnjsVersionFiles } from "../sources/cdnjs";
 import { matchFileMap } from "../packages/filemap";
 import { fetchGitFiles, fetchGitTags, type FileList, UnsupportedSourceError } from "../sources/github";
 import { BodyTooLargeError, BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
-import { fetchNpmFiles, fetchNpmPackage, MAX_NPM_BYTES } from "../sources/npm";
+import { fetchNpmFiles, fetchNpmLatest, fetchNpmPackage, MAX_NPM_BYTES, successorCandidates } from "../sources/npm";
 import type { CachedUpstream, CheckError, CheckResult, RunDeps, Source } from "./types";
 
 /** Subrequests a library can need in the best case: cdnjs plus one upstream. */
@@ -59,6 +59,13 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
       upstream = await fetchGitTags(deps.http, deps.githubToken, autoupdate.target);
     }
 
+    // An npm package that's gone may live on under a scoped name
+    // (tsparticles-path-polygon -> @tsparticles/path-polygon).
+    if (!upstream.found && autoupdate.source === "npm") {
+      const successor = await findNpmSuccessor(autoupdate.target, deps);
+      if (successor !== null) upstream = { ...upstream, successor };
+    }
+
     let diagnosis = classify(autoupdate, cdnjs, upstream, deps.now);
 
     // A missing release the rules can't explain: see whether the fileMap finds
@@ -92,6 +99,19 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
     if (error instanceof BudgetExceededError) return { name, status: "deferred" };
     return { name, status: "error", error: toCheckError(error, source) };
   }
+}
+
+/** The first likely new name that exists on npm, or null (never throws). */
+async function findNpmSuccessor(name: string, deps: RunDeps): Promise<{ name: string; latest: string } | null> {
+  for (const candidate of successorCandidates(name)) {
+    try {
+      const latest = await fetchNpmLatest(deps.http, candidate);
+      if (latest !== null) return { name: candidate, latest };
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 /** File list of one upstream release, or null if it can't be had (never throws). */

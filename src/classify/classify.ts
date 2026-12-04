@@ -20,13 +20,86 @@ export function classify(
   upstream: Upstream,
   now: number,
 ): Diagnosis {
-  const diagnosis = classifyRules(config, cdnjs, upstream, now);
+  let diagnosis = classifyRules(config, cdnjs, upstream, now);
   // A deprecated package isn't stuck by itself: most deprecated packages are
   // fully on cdnjs. It's context for whatever the rules found.
   if (upstream.found && upstream.deprecated !== undefined) {
-    return { ...diagnosis, evidence: [...diagnosis.evidence, `npm package is deprecated: "${upstream.deprecated}"`] };
+    diagnosis = { ...diagnosis, evidence: [...diagnosis.evidence, `npm package is deprecated: "${upstream.deprecated}"`] };
   }
-  return diagnosis;
+  const suggestion = suggest(diagnosis, config, cdnjs, upstream);
+  return suggestion === undefined ? diagnosis : { ...diagnosis, suggestion };
+}
+
+/**
+ * One change a maintainer could make, worded for the cdnjs/packages config.
+ * None for categories where the fix isn't a config change (or isn't known).
+ */
+function suggest(d: Diagnosis, config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: Upstream): string | undefined {
+  const cdnjsLatest = cdnjs.latest ?? max(cdnjs.versions);
+  switch (d.category) {
+    case "MISTAGGED_VERSION":
+      return cdnjsLatest === undefined
+        ? undefined
+        : `add "${cdnjsLatest}" to autoupdate.ignoreVersions (files already published stay on cdnjs)`;
+    case "FILEMAP_NO_MATCH": {
+      const renamed = renamedTo(config, cdnjsLatest, upstream);
+      if (renamed !== undefined) return `the project now publishes as "${renamed}": point autoupdate.target there`;
+      const globs = fileMapGlobs(config.fileMap ?? []);
+      const version = d.missing[0];
+      if (version === undefined || globs.length === 0) return undefined;
+      return `update autoupdate.fileMap for the files in ${version}; ${list(globs)} ${globs.length === 1 ? "matches" : "match"} nothing there`;
+    }
+    case "SOURCE_BROKEN":
+      return !upstream.found && upstream.successor !== undefined
+        ? `point autoupdate.target at "${upstream.successor.name}"`
+        : undefined;
+    case "NON_SEMVER_UPSTREAM": {
+      const tag = d.missing[0];
+      if (tag === undefined) return "ask upstream to tag releases with three numbers, which cdnjs sorts correctly";
+      const parts = numericPrefix(tag);
+      while (parts.length < 3) parts.push(0);
+      return `ask upstream to tag releases with three numbers (${tag} as ${parts.slice(0, 3).join(".")}), which cdnjs sorts correctly`;
+    }
+    case "AHEAD_OF_UPSTREAM_LATEST": {
+      const renamed = renamedTo(config, cdnjsLatest, upstream);
+      return renamed === undefined ? undefined : `the project now publishes as "${renamed}": point autoupdate.target there`;
+    }
+    case "SKIPPED_OLDER_RELEASE":
+      return `ask the cdnjs maintainers to reprocess ${list(d.missing)}; the bot skips releases older than one it already has`;
+    case "IGNORED_BY_CONFIG": {
+      const latest = upstream.found ? latestStable(upstream) : undefined;
+      return latest === undefined ? undefined : `check whether autoupdate.ignoreVersions should still exclude ${latest}`;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** A new package name named in a deprecation of the package or of what cdnjs serves. */
+function renamedTo(config: AutoupdateConfig, cdnjsLatest: string | undefined, upstream: Upstream): string | undefined {
+  if (!upstream.found) return upstream.successor?.name;
+  const messages = [
+    upstream.deprecated,
+    cdnjsLatest === undefined ? undefined : upstream.versions.find((v) => v.version === cdnjsLatest)?.deprecated,
+  ];
+  for (const message of messages) {
+    const name = message === undefined ? undefined : successorFrom(message);
+    if (name !== undefined && name !== config.target) return name;
+  }
+  return undefined;
+}
+
+const NPM_NAME = /^(?:@[a-z0-9][\w.~-]*\/)?[a-z0-9][\w.~-]*$/i;
+
+/**
+ * The package a deprecation message points to, if it names one: an npm
+ * package link, or "renamed to x", "is now x", "moved to x".
+ */
+export function successorFrom(message: string): string | undefined {
+  const link = /npmjs\.com\/package\/(@?[a-z0-9][\w.~-]*(?:\/[\w.~-]+)?)/i.exec(message)?.[1];
+  const named = /\b(?:renamed to|is now|moved to)\s+['"`]?(@?[a-z0-9][\w.~-]*(?:\/[\w.~-]+)?)/i.exec(message)?.[1];
+  const name = (link ?? named)?.replace(/[.]+$/, "");
+  return name !== undefined && NPM_NAME.test(name) ? name : undefined;
 }
 
 function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: Upstream, now: number): Diagnosis {
@@ -35,7 +108,11 @@ function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: 
       upstream.unpublishedAt === undefined
         ? `${config.source} target "${config.target}" was not found upstream`
         : `npm package "${config.target}" was unpublished on ${day(upstream.unpublishedAt)}`;
-    return result("SOURCE_BROKEN", "high", [why]);
+    const next = upstream.successor;
+    return result("SOURCE_BROKEN", "high", [
+      why,
+      ...(next === undefined ? [] : [`it continues on npm as "${next.name}" (latest ${next.latest})`]),
+    ]);
   }
   if (cdnjs.versions.length === 0) {
     return result("UNKNOWN", "low", ["cdnjs lists no versions for this library"]);
@@ -261,8 +338,12 @@ export function looksLikeRelease(tag: string): boolean {
   return /^v?\d+\.\d+/.test(tag);
 }
 
+function fileMapGlobs(fileMap: { basePath: string; files: string[] }[]): string[] {
+  return fileMap.flatMap((e) => e.files.map((f) => (e.basePath === "" ? f : `${e.basePath.replace(/\/+$/, "")}/${f}`)));
+}
+
 function describeFileMap(fileMap: { basePath: string; files: string[] }[]): string {
-  const globs = fileMap.flatMap((e) => e.files.map((f) => (e.basePath === "" ? f : `${e.basePath.replace(/\/+$/, "")}/${f}`)));
+  const globs = fileMapGlobs(fileMap);
   return globs.length === 0 ? "(empty)" : list(globs);
 }
 

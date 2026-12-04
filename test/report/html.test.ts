@@ -25,8 +25,8 @@ const run: RunRow = {
   updated_at: 2,
 };
 
-function item(name: string, category: string, evidence: string) {
-  return { name, status: "ok", category, confidence: "high", evidence: [evidence], missing: [], cdnjsLatest: "1.0.0", upstreamLatest: "2.0.0", error: null };
+function item(name: string, category: string, evidence: string, suggestion: string | null = null) {
+  return { name, status: "ok", category, confidence: "high", evidence: [evidence], missing: [], cdnjsLatest: "1.0.0", upstreamLatest: "2.0.0", suggestion, error: null };
 }
 
 describe("renderReport", () => {
@@ -62,6 +62,17 @@ describe("renderReport", () => {
     const order = ["MISTAGGED_VERSION", "UNKNOWN", "UP_TO_DATE", "ERROR"].map((c) => html.indexOf(`category=${c}`));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toContain("Showing 1 of 19");
+  });
+
+  it("shows the suggested fix, escaped", () => {
+    const html = renderReport({
+      run,
+      partial: false,
+      counts: { SOURCE_BROKEN: 1 },
+      lagging: [item("tsparticles-path-polygon", "SOURCE_BROKEN", "unpublished", 'point autoupdate.target at "@tsparticles/path-polygon"')],
+      laggingTotal: 1,
+    });
+    expect(html).toContain('Fix: point autoupdate.target at &quot;@tsparticles/path-polygon&quot;');
   });
 
   it("says when results are partial", () => {

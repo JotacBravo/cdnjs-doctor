@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS results (
   error_source TEXT,
   error_class TEXT,
   error_message TEXT,
+  suggestion TEXT,
   PRIMARY KEY (date, name)
 );
 CREATE TABLE IF NOT EXISTS upstream_cache (
@@ -83,8 +84,9 @@ export interface RunRow extends Record<string, SqlStorageValue> {
 }
 
 /** Columns added after the first deploy, for databases created before them. */
-export const RUNS_MIGRATIONS: [column: string, type: string][] = [
-  ["inflight", "TEXT"],
-  ["suspects", "TEXT"],
-  ["updated_at", "INTEGER"],
+export const MIGRATIONS: [table: string, column: string, type: string][] = [
+  ["runs", "inflight", "TEXT"],
+  ["runs", "suspects", "TEXT"],
+  ["runs", "updated_at", "INTEGER"],
+  ["results", "suggestion", "TEXT"],
 ];

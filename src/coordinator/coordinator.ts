@@ -6,7 +6,7 @@ import { runBatch } from "../run/batch";
 import type { CachedUpstream, CheckResult } from "../run/types";
 import { SubrequestBudget, type HttpClient } from "../sources/http";
 import { fetchPackagesTarball } from "../sources/packages";
-import { RUNS_MIGRATIONS, SCHEMA, type RunRow } from "./schema";
+import { MIGRATIONS, SCHEMA, type RunRow } from "./schema";
 
 /** Hard caps for one run (SPEC §10). Hitting one fails the run; nothing is rescheduled. */
 export interface Limits {
@@ -56,9 +56,9 @@ export class RunCoordinator extends DurableObject<Env> {
 
   /** Adds columns that older databases lack. Safe to run on every start. */
   migrate(): void {
-    for (const [column, type] of RUNS_MIGRATIONS) {
+    for (const [table, column, type] of MIGRATIONS) {
       try {
-        this.ctx.storage.sql.exec(`ALTER TABLE runs ADD COLUMN ${column} ${type}`);
+        this.ctx.storage.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
       } catch (error) {
         // Already there. Anything else is a real problem and must surface.
         if (!(error instanceof Error && error.message.includes("duplicate column"))) throw error;
@@ -328,8 +328,8 @@ export class RunCoordinator extends DurableObject<Env> {
       const d = result.diagnosis;
       this.ctx.storage.sql.exec(
         `INSERT OR REPLACE INTO results
-           (date, name, status, category, confidence, evidence, missing, cdnjs_latest, upstream_latest)
-         VALUES (?, ?, 'ok', ?, ?, ?, ?, ?, ?)`,
+           (date, name, status, category, confidence, evidence, missing, cdnjs_latest, upstream_latest, suggestion)
+         VALUES (?, ?, 'ok', ?, ?, ?, ?, ?, ?, ?)`,
         date,
         result.name,
         d.category,
@@ -338,6 +338,7 @@ export class RunCoordinator extends DurableObject<Env> {
         JSON.stringify(d.missing),
         result.cdnjsLatest,
         result.upstreamLatest,
+        d.suggestion ?? null,
       );
       if (result.cacheUpdate !== undefined) {
         const { key, value } = result.cacheUpdate;
@@ -459,6 +460,7 @@ interface ResultRow extends Record<string, SqlStorageValue> {
   error_source: string | null;
   error_class: string | null;
   error_message: string | null;
+  suggestion: string | null;
 }
 
 export interface ResultItem {
@@ -470,6 +472,8 @@ export interface ResultItem {
   missing: string[];
   cdnjsLatest: string | null;
   upstreamLatest: string | null;
+  /** One config change a maintainer could make, when there is one. */
+  suggestion: string | null;
   error: { source: string | null; class: string | null; message: string | null } | null;
 }
 
@@ -499,6 +503,7 @@ function toResultItem(row: ResultRow): ResultItem {
     missing: parseStringList(row.missing),
     cdnjsLatest: row.cdnjs_latest,
     upstreamLatest: row.upstream_latest,
+    suggestion: row.suggestion,
     error:
       row.status === "error" ? { source: row.error_source, class: row.error_class, message: row.error_message } : null,
   };

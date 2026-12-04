@@ -24,7 +24,13 @@ export interface UpstreamVersion {
 }
 
 export type Upstream =
-  | { found: false; /** Epoch ms, when npm says the whole package was unpublished. */ unpublishedAt?: number }
+  | {
+      found: false;
+      /** Epoch ms, when npm says the whole package was unpublished. */
+      unpublishedAt?: number;
+      /** A package found under a likely new name (`a-b` -> `@a/b`). */
+      successor?: { name: string; latest: string };
+    }
   | {
       found: true;
       versions: UpstreamVersion[];
@@ -66,4 +72,6 @@ export interface Diagnosis {
   evidence: string[];
   /** Upstream versions that should be on cdnjs but aren't. */
   missing: string[];
+  /** One concrete change a maintainer could make, when there is one. */
+  suggestion?: string;
 }

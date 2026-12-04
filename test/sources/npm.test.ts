@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodePackageName, fetchNpmPackage, toUpstream } from "../../src/sources/npm";
+import { encodePackageName, fetchNpmLatest, fetchNpmPackage, successorCandidates, toUpstream } from "../../src/sources/npm";
 import codemirror from "../fixtures/http/npm-codemirror.json";
 import notFound from "../fixtures/http/npm-not-found.json";
 import turf from "../fixtures/http/npm-turf.json";
@@ -121,5 +121,30 @@ describe("encodePackageName", () => {
     ["@fontsource/noto-sans-nushu", "@fontsource%2Fnoto-sans-nushu"],
   ])("%s -> %s", (name, encoded) => {
     expect(encodePackageName(name)).toBe(encoded);
+  });
+});
+
+describe("successor lookup", () => {
+  it.each([
+    ["tsparticles-path-polygon", ["@tsparticles/path-polygon"]],
+    ["tsparticles-editor", ["@tsparticles/editor"]],
+    ["flexiblegs-css", ["@flexiblegs/css"]],
+    ["simpleGallery.js", []],
+    ["@scope/name", []],
+    ["trailing-", []],
+  ])("candidates for %s", (name, expected) => {
+    expect(successorCandidates(name)).toEqual(expected);
+  });
+
+  it("reads npm's latest tag from the abbreviated document", async () => {
+    const { client, seen } = replay([{ status: 200, body: { name: "@tsparticles/path-polygon", "dist-tags": { latest: "4.6.0" }, versions: {} } }]);
+    expect(await fetchNpmLatest(client, "@tsparticles/path-polygon")).toBe("4.6.0");
+    expect(seen[0]?.url).toBe("https://registry.npmjs.org/@tsparticles%2Fpath-polygon");
+    expect(seen[0]?.headers.get("accept")).toBe("application/vnd.npm.install-v1+json");
+  });
+
+  it("returns null for a package that doesn't exist", async () => {
+    const { client } = replay([notFound]);
+    expect(await fetchNpmLatest(client, "@nobody/nothing")).toBeNull();
   });
 });

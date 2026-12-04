@@ -245,10 +245,15 @@ describe("RunCoordinator recovery", () => {
       sql.exec("DROP TABLE runs");
       sql.exec("CREATE TABLE runs (date TEXT PRIMARY KEY, status TEXT NOT NULL, phase TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, packages_commit TEXT, total INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, lagging INTEGER NOT NULL DEFAULT 0, alarms INTEGER NOT NULL DEFAULT 0, subrequests INTEGER NOT NULL DEFAULT 0, stalled INTEGER NOT NULL DEFAULT 0, errors_cdnjs INTEGER NOT NULL DEFAULT 0, errors_npm INTEGER NOT NULL DEFAULT 0, errors_github INTEGER NOT NULL DEFAULT 0, note TEXT)");
       sql.exec("INSERT INTO runs (date, status, phase, started_at) VALUES ('2026-12-03', 'running', 'check', 1)");
+      sql.exec("DROP TABLE results");
+      sql.exec("CREATE TABLE results (date TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, category TEXT, confidence TEXT, evidence TEXT, missing TEXT, cdnjs_latest TEXT, upstream_latest TEXT, error_source TEXT, error_class TEXT, error_message TEXT, PRIMARY KEY (date, name))");
       instance.migrate();
-      return sql.exec("SELECT name FROM pragma_table_info('runs')").toArray().map((r) => r.name);
+      instance.migrate(); // a second start must not fail
+      const runs = sql.exec("SELECT name FROM pragma_table_info('runs')").toArray().map((r) => r.name);
+      const results = sql.exec("SELECT name FROM pragma_table_info('results')").toArray().map((r) => r.name);
+      return [...runs, ...results];
     });
-    expect(columns).toEqual(expect.arrayContaining(["inflight", "suspects", "updated_at"]));
+    expect(columns).toEqual(expect.arrayContaining(["inflight", "suspects", "updated_at", "suggestion"]));
     expect(await stub.latestRun()).toMatchObject({ date: "2026-12-03", status: "running" });
   });
 

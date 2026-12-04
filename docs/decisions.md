@@ -491,3 +491,34 @@ grew from 63 to 127 KiB. Types are a small local declaration instead of
 
 Unknown: which glob library the cdnjs bot uses. Rare patterns may be read
 differently, so this is evidence for a human, as everything else here is.
+
+## 39. A suggested fix per diagnosis, and successors for vanished packages
+
+A diagnosis now carries at most one `suggestion`: a config change a
+maintainer could copy into a cdnjs/packages PR. The tool still never opens
+anything itself.
+
+- `MISTAGGED_VERSION`: add the version to `autoupdate.ignoreVersions` (files
+  already published stay). For codemirror this is exactly what the person who
+  opened cdnjs/packages#2302 proposed.
+- `FILEMAP_NO_MATCH`: update the fileMap for the files in the newest missing
+  version, naming the patterns that match nothing; or, when a deprecation
+  names a new package, point `autoupdate.target` at it.
+- `SOURCE_BROKEN`: point `autoupdate.target` at the successor, when one is
+  found.
+- `NON_SEMVER_UPSTREAM`, `SKIPPED_OLDER_RELEASE`, `IGNORED_BY_CONFIG`: what to
+  ask upstream or the maintainers. `AHEAD_OF_UPSTREAM_LATEST`: the new package,
+  if a deprecation names one. Others: none, rather than a vague one.
+
+Successors come from two places, both cheap:
+
+- deprecation messages that name a package ("renamed to 'compromise'",
+  "is now 'babel'", an npmjs.com/package link), parsed in the pure classifier;
+- for an npm package that is gone, one request for the likely scoped name
+  (`tsparticles-path-polygon` -> `@tsparticles/path-polygon`). This finds all 9
+  tsparticles rows of the evaluation, which were the bulk of `SOURCE_BROKEN`.
+  About 50 libraries a run, one request each.
+
+The suggestion is stored in a new `results.suggestion` column (added to the
+existing table by `migrate()`), returned by the API and shown under the
+evidence on the HTML page, escaped like everything else.

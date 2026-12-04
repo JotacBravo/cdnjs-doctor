@@ -33,6 +33,7 @@ th { background: #f5f5f5; }
 td.n { text-align: right; font-variant-numeric: tabular-nums; }
 code { font-size: 90%; }
 .muted { color: #666; }
+.fix { color: #1a5e20; }
 `;
 
 /** The page at GET /. Everything that comes from data is escaped. */
@@ -72,7 +73,7 @@ function renderRun(data: ReportData): string {
   const rows = data.lagging
     .map((item) => {
       const href = `/api/libraries/${encodeURIComponent(item.name)}`;
-      return `<tr><td><a href="${escape(href)}">${escape(item.name)}</a></td><td><code>${escape(item.category ?? "")}</code></td><td>${escape(item.cdnjsLatest ?? "none")}</td><td>${escape(item.upstreamLatest ?? "none")}</td><td>${escape(item.evidence[0] ?? "")}</td></tr>`;
+      return `<tr><td><a href="${escape(href)}">${escape(item.name)}</a></td><td><code>${escape(item.category ?? "")}</code></td><td>${escape(item.cdnjsLatest ?? "none")}</td><td>${escape(item.upstreamLatest ?? "none")}</td><td>${escape(item.evidence[0] ?? "")}${item.suggestion === null ? "" : `<br><span class="fix">Fix: ${escape(item.suggestion)}</span>`}</td></tr>`;
     })
     .join("\n");
   const more =
@@ -91,7 +92,7 @@ ${run.note === null ? "" : `Note: ${escape(run.note)}`}</p>
 ${counts}
 </tbody></table>
 <h2>Not up to date</h2>
-${rows === "" ? "<p>None.</p>" : `<table><thead><tr><th>Library</th><th>Category</th><th>cdnjs</th><th>Upstream</th><th>Evidence</th></tr></thead><tbody>\n${rows}\n</tbody></table>`}
+${rows === "" ? "<p>None.</p>" : `<table><thead><tr><th>Library</th><th>Category</th><th>cdnjs</th><th>Upstream</th><th>Evidence and suggested fix</th></tr></thead><tbody>\n${rows}\n</tbody></table>`}
 ${more}
 <p class="muted">JSON: <a href="/api/runs/latest">/api/runs/latest</a>, <a href="/api/libraries">/api/libraries</a>.
 Categories are explained in <a href="https://github.com/JotacBravo/cdnjs-doctor/blob/main/SPEC.md">SPEC.md</a>.</p>`;

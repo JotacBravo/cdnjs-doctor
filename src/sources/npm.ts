@@ -151,3 +151,30 @@ export async function fetchNpmFiles(
   }
   return { paths, truncated: false };
 }
+
+/**
+ * npm's latest tag for a package, from the small abbreviated document, or
+ * null if the package doesn't exist (or has no versions left).
+ */
+export async function fetchNpmLatest(client: HttpClient, name: string): Promise<string | null> {
+  const url = `${NPM_REGISTRY}/${encodePackageName(name)}`;
+  const response = await request(client, url, { accept: "application/vnd.npm.install-v1+json" });
+  if (response.status === 404) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new HttpError(url, response.status, 1);
+  }
+  const body = await readJsonCapped(response, MAX_NPM_BYTES, url);
+  const tags = isRecord(body) && isRecord(body["dist-tags"]) ? body["dist-tags"] : {};
+  return typeof tags.latest === "string" ? tags.latest : null;
+}
+
+/** Likely new names for an unscoped package that disappeared: "a-b" -> "@a/b". */
+export function successorCandidates(name: string): string[] {
+  if (name.startsWith("@")) return [];
+  const dash = name.indexOf("-");
+  return dash > 0 && dash < name.length - 1 ? [`@${name.slice(0, dash)}/${name.slice(dash + 1)}`] : [];
+}
