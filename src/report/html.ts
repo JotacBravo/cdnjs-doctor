@@ -34,6 +34,7 @@ td.n { text-align: right; font-variant-numeric: tabular-nums; }
 code { font-size: 90%; }
 .muted { color: #666; }
 .fix { color: #1a5e20; }
+.warn { background: #fff4e5; border-left: 4px solid #e8a33d; padding: .5rem .8rem; }
 `;
 
 /** The page at GET /. Everything that comes from data is escaped. */
@@ -81,7 +82,12 @@ function renderRun(data: ReportData): string {
       ? `<p class="muted">Showing ${String(data.lagging.length)} of ${String(data.laggingTotal)}. The full lists are in the JSON API.</p>`
       : "";
 
-  return `<h2>Run of ${escape(run.date)}</h2>
+  const warning =
+    data.failed === undefined || data.failed === null
+      ? ""
+      : `<p class="warn">The run of ${escape(data.failed.date)} failed: ${escape(data.failed.note ?? "no reason recorded")}. Showing the run of ${escape(run.date)}.</p>\n`;
+
+  return `${warning}<h2>Run of ${escape(run.date)}</h2>
 <p>Status: <strong>${escape(status)}</strong>.
 Checked ${String(run.checked)} of ${String(run.total)} libraries, ${String(run.lagging)} not up to date,
 ${String(errors)} errors (cdnjs ${String(run.errors_cdnjs)}, npm ${String(run.errors_npm)}, GitHub ${String(run.errors_github)}).

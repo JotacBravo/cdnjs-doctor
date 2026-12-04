@@ -306,6 +306,40 @@ describe("RunCoordinator recovery", () => {
   });
 });
 
+describe("RunCoordinator report", () => {
+  it("reports a failed run when there is no other, instead of nothing", async () => {
+    const { stub } = await setup("report-only-failed", { routes: { ...defaultRoutes(), [TARBALL]: () => ({ status: 404, body: null }) } });
+    await stub.startRun("2026-12-04");
+    await drain(stub);
+
+    const report = await stub.report(10);
+    expect(report.run).toMatchObject({ date: "2026-12-04", status: "failed" });
+    expect(report.partial).toBe(true);
+    expect(report.failed).toBeNull();
+  });
+
+  it("keeps showing the last finished run and points at a newer failure", async () => {
+    let tarballUp = true;
+    const routes = defaultRoutes();
+    const { stub } = await setup("report-after-failure", {
+      routes: { ...routes, [TARBALL]: (req) => (tarballUp ? routes[TARBALL]?.(req) ?? { status: 599, body: null } : { status: 404, body: null }) },
+    });
+    await stub.startRun("2026-12-04");
+    await drain(stub);
+    tarballUp = false;
+    await runInDurableObject(stub, (_: RunCoordinator, state) => {
+      state.storage.sql.exec("DELETE FROM meta WHERE key = 'packages_etag'");
+      state.storage.sql.exec("DELETE FROM libraries");
+    });
+    await stub.startRun("2026-12-05");
+    await drain(stub);
+
+    const report = await stub.report(10);
+    expect(report.run).toMatchObject({ date: "2026-12-04", status: "done" });
+    expect(report.failed).toMatchObject({ date: "2026-12-05", status: "failed" });
+  });
+});
+
 describe("scheduled()", () => {
   it("starts the run named after the day the cron was due", async () => {
     const { stub } = await setup(COORDINATOR_NAME);

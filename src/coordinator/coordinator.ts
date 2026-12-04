@@ -133,7 +133,10 @@ export class RunCoordinator extends DurableObject<Env> {
   /** What the HTML report shows: counts per category and the libraries that need a look. */
   report(limit: number): ReportData {
     const run = this.reportRun();
-    if (run === null) return { run: null, partial: false, counts: {}, lagging: [], laggingTotal: 0 };
+    const latest = this.latestRun();
+    // A newer run that failed is worth a warning above the last good results.
+    const failed = latest !== null && run !== null && latest.status === "failed" && latest.date !== run.date ? latest : null;
+    if (run === null) return { run: null, partial: false, counts: {}, lagging: [], laggingTotal: 0, failed: null };
 
     const counts: Record<string, number> = {};
     for (const row of this.sql<{ key: string; n: number }>(
@@ -152,7 +155,7 @@ export class RunCoordinator extends DurableObject<Env> {
     const laggingTotal = Object.entries(counts)
       .filter(([key]) => key !== "UP_TO_DATE" && key !== "ERROR")
       .reduce((sum, [, n]) => sum + n, 0);
-    return { run, partial: run.status !== "done", counts, lagging: lagging.map(toResultItem), laggingTotal };
+    return { run, partial: run.status !== "done", counts, lagging: lagging.map(toResultItem), laggingTotal, failed };
   }
 
   result(name: string): { run: RunRow | null; item: ResultItem | null } {
@@ -162,12 +165,13 @@ export class RunCoordinator extends DurableObject<Env> {
     return { run, item: row === undefined ? null : toResultItem(row) };
   }
 
+  /** The run whose results to show: the last finished one, else one in progress, else a failed one. */
   private reportRun(): RunRow | null {
-    return (
-      this.sql<RunRow>("SELECT * FROM runs WHERE status = 'done' ORDER BY date DESC LIMIT 1")[0] ??
-      this.sql<RunRow>("SELECT * FROM runs WHERE status = 'running' ORDER BY date DESC LIMIT 1")[0] ??
-      null
-    );
+    for (const status of ["done", "running", "failed"]) {
+      const run = this.sql<RunRow>("SELECT * FROM runs WHERE status = ? ORDER BY date DESC LIMIT 1", status)[0];
+      if (run !== undefined) return run;
+    }
+    return null;
   }
 
   override async alarm(): Promise<void> {
@@ -491,6 +495,8 @@ export interface ReportData {
   counts: Record<string, number>;
   lagging: ResultItem[];
   laggingTotal: number;
+  /** A run newer than `run` that failed, if any. */
+  failed?: RunRow | null;
 }
 
 function toResultItem(row: ResultRow): ResultItem {

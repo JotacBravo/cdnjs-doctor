@@ -37,6 +37,7 @@ describe("renderReport", () => {
       counts: { UNKNOWN: 1 },
       lagging: [item('<script>alert("x")</script>', "UNKNOWN", "<img src=x onerror=alert(1)>")],
       laggingTotal: 1,
+      failed: null,
     };
     const html = renderReport(data);
 
@@ -73,6 +74,12 @@ describe("renderReport", () => {
       laggingTotal: 1,
     });
     expect(html).toContain('Fix: point autoupdate.target at &quot;@tsparticles/path-polygon&quot;');
+  });
+
+  it("warns when a newer run failed, with its reason", () => {
+    const failed = { ...run, date: "2026-12-05", status: "failed" as const, note: "subrequest cap reached (25000)" };
+    const html = renderReport({ run, partial: false, counts: {}, lagging: [], laggingTotal: 0, failed });
+    expect(html).toContain("The run of 2026-12-05 failed: subrequest cap reached (25000). Showing the run of 2026-12-03.");
   });
 
   it("says when results are partial", () => {
