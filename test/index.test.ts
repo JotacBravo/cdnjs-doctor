@@ -125,5 +125,13 @@ describe("routes", () => {
   it("ignores unknown query parameters", async () => {
     expect((await get("/api/libraries?foo=bar&category=MISTAGGED_VERSION")).status).toBe(200);
   });
+
+  // SPEC §5 documents the filter as ?status=; ?category= is the same filter.
+  it("accepts status= as the filter SPEC §5 names", async () => {
+    const byStatus = await (await get("/api/libraries?status=MISTAGGED_VERSION")).json();
+    const byCategory = await (await get("/api/libraries?category=MISTAGGED_VERSION")).json();
+    expect(byStatus).toEqual(byCategory);
+    expect((await get("/api/libraries?status=nope")).status).toBe(400);
+  });
 });
 

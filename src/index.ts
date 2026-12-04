@@ -60,7 +60,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/libraries") {
-    const category = url.searchParams.get("category");
+    // SPEC §5 names the filter `status`; `category` is the same thing.
+    const category = url.searchParams.get("category") ?? url.searchParams.get("status");
     if (category !== null && !CATEGORIES.has(category)) return json({ error: "unknown_category" }, 400);
     const limit = clamp(url.searchParams.get("limit"), 50, 1, MAX_LIMIT);
     const offset = clamp(url.searchParams.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
