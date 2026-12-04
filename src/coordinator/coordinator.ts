@@ -205,12 +205,15 @@ export class RunCoordinator extends DurableObject<Env> {
     const known = this.sql<{ n: number }>("SELECT COUNT(*) AS n FROM libraries")[0]?.n ?? 0;
     const etag = known > 0 ? this.meta("packages_etag") : undefined;
 
-    let note: string | null = null;
     try {
       const tarball = await fetchPackagesTarball(http, etag);
       if (tarball.status === "ok") {
         const parsed = parsePackages(readTar(tarball.tar));
         if (parsed.libraries.length === 0) throw new Error("no libraries in the packages tarball");
+        const notes: string[] = [];
+        if (parsed.errors.length > 0) notes.push(`${String(parsed.errors.length)} configs could not be read`);
+        const dropped = parsed.duplicates.reduce((n, d) => n + d.dropped.length, 0);
+        if (dropped > 0) notes.push(`${String(dropped)} duplicate config${dropped === 1 ? "" : "s"} skipped`);
         this.ctx.storage.transactionSync(() => {
           this.ctx.storage.sql.exec("DELETE FROM libraries");
           for (const lib of parsed.libraries) {
@@ -223,12 +226,9 @@ export class RunCoordinator extends DurableObject<Env> {
           }
           this.setMeta("packages_etag", tarball.etag);
           this.setMeta("packages_commit", parsed.commit);
+          // Kept with the library list, so a day with an unchanged tarball (304) reports it too.
+          this.setMeta("packages_note", notes.length > 0 ? notes.join("; ") : null);
         });
-        const notes: string[] = [];
-        if (parsed.errors.length > 0) notes.push(`${String(parsed.errors.length)} configs could not be read`);
-        const dropped = parsed.duplicates.reduce((n, d) => n + d.dropped.length, 0);
-        if (dropped > 0) notes.push(`${String(dropped)} duplicate config${dropped === 1 ? "" : "s"} skipped`);
-        note = notes.length > 0 ? notes.join("; ") : null;
       }
     } finally {
       this.addSubrequests(run.date, http);
@@ -239,7 +239,7 @@ export class RunCoordinator extends DurableObject<Env> {
       "UPDATE runs SET phase = 'check', total = ?, packages_commit = ?, note = ? WHERE date = ?",
       total,
       this.meta("packages_commit") ?? null,
-      note,
+      this.meta("packages_note") ?? null,
       run.date,
     );
     await this.ctx.storage.setAlarm(this.clock());

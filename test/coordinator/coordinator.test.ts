@@ -165,13 +165,21 @@ describe("RunCoordinator", () => {
     const { stub } = await setup("duplicate-names", {
       routes: {
         ...routes,
-        [TARBALL]: async () => new Response(await gzip(realPackagesTar([{ path: "packages-master/packages/c/codemirror-copy.json", content: duplicate }]))),
+        [TARBALL]: async ({ init }) => {
+          if (new Headers(init?.headers).get("if-none-match") === TARBALL_ETAG) return new Response(null, { status: 304 });
+          const tar = realPackagesTar([{ path: "packages-master/packages/c/codemirror-copy.json", content: duplicate }]);
+          return new Response(await gzip(tar), { headers: { etag: TARBALL_ETAG } });
+        },
       },
     });
     await stub.startRun("2026-12-04");
     await drain(stub);
-
     expect(await stub.latestRun()).toMatchObject({ status: "done", total: 7, checked: 7, note: "1 duplicate config skipped" });
+
+    // Next day the tarball is unchanged (304): the note must not get lost.
+    await stub.startRun("2026-12-05");
+    await drain(stub);
+    expect(await stub.latestRun()).toMatchObject({ date: "2026-12-05", status: "done", note: "1 duplicate config skipped" });
   });
 
   it("records per-library errors and keeps going", async () => {
