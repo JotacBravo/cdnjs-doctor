@@ -41,6 +41,16 @@ describe("fetchNpmFiles", () => {
     expect(files?.paths.some((p) => p.startsWith("dist/"))).toBe(false);
   });
 
+  it("drops whatever the top folder is called, not only package/", async () => {
+    // Some old tarballs use the project name as the top folder.
+    const tar = buildTar([
+      { path: "my-lib/dist/my-lib.js", content: "x" },
+      { path: "my-lib/package.json", content: "{}" },
+    ]);
+    const { client } = replay([new Response(await gzip(tar))]);
+    expect((await fetchNpmFiles(client, "my-lib", "1.0.0"))?.paths).toEqual(["dist/my-lib.js", "package.json"]);
+  });
+
   it("builds the unscoped tarball URL and returns null on 404", async () => {
     const { client, seen } = replay([{ status: 404, body: {} }]);
     expect(await fetchNpmFiles(client, "psd.js", "4.2.0")).toBeNull();
