@@ -140,10 +140,6 @@ function parseRetryAfter(value: string | null): number | null {
   return Number(value.trim()) * 1000;
 }
 
-/** Reads a JSON body. Typed as unknown: every caller validates the shape. */
-export function readJson(response: Response): Promise<unknown> {
-  return response.json<unknown>();
-}
 
 export class BodyTooLargeError extends Error {
   constructor(readonly url: string, readonly limit: number) {
@@ -178,6 +174,12 @@ export async function readCapped(stream: ReadableStream<Uint8Array>, maxBytes: n
   }
   return out;
 }
+
+/**
+ * Default cap for JSON from cdnjs and GitHub. Their largest real answers
+ * (big file lists, recursive trees) are a few MB.
+ */
+export const MAX_JSON_BYTES = 16 * 1024 * 1024;
 
 /** Reads a JSON body of at most `maxBytes`. Typed as unknown: callers validate the shape. */
 export async function readJsonCapped(response: Response, maxBytes: number, url: string): Promise<unknown> {

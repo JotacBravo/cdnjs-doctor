@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchGitTags, parseGitHubRepo, TAGS_QUERY, toUpstream } from "../../src/sources/github";
+import { fetchGitFiles, fetchGitTags, parseGitHubRepo, TAGS_QUERY, toUpstream } from "../../src/sources/github";
 import canvasXpress from "../fixtures/http/github-canvasxpress.json";
 import missing from "../fixtures/http/github-missing.json";
 import renamed from "../fixtures/http/github-sortable-renamed.json";
@@ -97,5 +97,22 @@ describe("toUpstream", () => {
 
   it("raises other GraphQL errors", () => {
     expect(() => toUpstream({ errors: [{ type: "RATE_LIMITED", message: "slow down" }] }, "x")).toThrow(/slow down/);
+  });
+});
+
+describe("size cap", () => {
+  it("refuses a tags response larger than the cap", async () => {
+    const { client } = replay([canvasXpress]);
+    await expect(fetchGitTags(client, "t", "git://github.com/neuhausi/canvasXpress.git", 1000)).rejects.toMatchObject({
+      name: "BodyTooLargeError",
+    });
+  });
+
+  it("refuses a tree larger than the cap", async () => {
+    const tree = { status: 200, body: { truncated: false, tree: Array.from({ length: 500 }, (_, i) => ({ path: `f${String(i)}.js`, type: "blob" })) } };
+    const { client } = replay([tree]);
+    await expect(fetchGitFiles(client, "t", "https://github.com/o/r", "1.0.0", 1000)).rejects.toMatchObject({
+      name: "BodyTooLargeError",
+    });
   });
 });

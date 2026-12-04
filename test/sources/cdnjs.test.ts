@@ -56,3 +56,18 @@ describe("fetchCdnjsVersionFiles", () => {
     expect(await fetchCdnjsVersionFiles(client, "x", "9.9.9")).toBeNull();
   });
 });
+
+describe("size cap", () => {
+  const big = { status: 200, body: { name: "x", version: "1.0.0", versions: Array.from({ length: 500 }, (_, i) => `1.0.${String(i)}`) } };
+
+  it("refuses a library response larger than the cap", async () => {
+    const { client } = replay([big]);
+    await expect(fetchCdnjsLibrary(client, "x", 1000)).rejects.toMatchObject({ name: "BodyTooLargeError" });
+  });
+
+  it("refuses a file list larger than the cap", async () => {
+    const files = { status: 200, body: { files: Array.from({ length: 500 }, (_, i) => `f${String(i)}.js`) } };
+    const { client } = replay([files]);
+    await expect(fetchCdnjsVersionFiles(client, "x", "1.0.0", 1000)).rejects.toMatchObject({ name: "BodyTooLargeError" });
+  });
+});

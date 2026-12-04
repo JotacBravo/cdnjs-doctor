@@ -1,5 +1,5 @@
 import type { Upstream, UpstreamVersion } from "../classify/types";
-import { HttpError, InvalidResponseError, readJson, request, type HttpClient } from "./http";
+import { HttpError, InvalidResponseError, MAX_JSON_BYTES, readJsonCapped, request, type HttpClient } from "./http";
 
 export const GITHUB_GRAPHQL = "https://api.github.com/graphql";
 
@@ -46,7 +46,12 @@ export function parseGitHubRepo(target: string): GitHubRepo | null {
   return m?.[1] !== undefined && m[2] !== undefined ? { owner: m[1], name: m[2] } : null;
 }
 
-export async function fetchGitTags(client: HttpClient, token: string, target: string): Promise<Upstream> {
+export async function fetchGitTags(
+  client: HttpClient,
+  token: string,
+  target: string,
+  maxBytes = MAX_JSON_BYTES,
+): Promise<Upstream> {
   const repo = parseGitHubRepo(target);
   if (repo === null) throw new UnsupportedSourceError(target);
 
@@ -59,7 +64,7 @@ export async function fetchGitTags(client: HttpClient, token: string, target: st
     await response.body?.cancel();
     throw new HttpError(GITHUB_GRAPHQL, response.status, 1);
   }
-  return toUpstream(await readJson(response), `${GITHUB_GRAPHQL} (${repo.owner}/${repo.name})`);
+  return toUpstream(await readJsonCapped(response, maxBytes, GITHUB_GRAPHQL), `${GITHUB_GRAPHQL} (${repo.owner}/${repo.name})`);
 }
 
 export function toUpstream(body: unknown, label: string): Upstream {
@@ -125,6 +130,7 @@ export async function fetchGitFiles(
   token: string,
   target: string,
   version: string,
+  maxBytes = MAX_JSON_BYTES,
 ): Promise<FileList | null> {
   const repo = parseGitHubRepo(target);
   if (repo === null) throw new UnsupportedSourceError(target);
@@ -143,7 +149,7 @@ export async function fetchGitFiles(
       await response.body?.cancel();
       throw new HttpError(url, response.status, 1);
     }
-    const body = await readJson(response);
+    const body = await readJsonCapped(response, maxBytes, url);
     if (!isRecord(body) || !Array.isArray(body.tree)) throw new InvalidResponseError(url, "no tree");
     const paths = body.tree
       .filter((e): e is Record<string, unknown> => isRecord(e) && e.type === "blob" && typeof e.path === "string")
