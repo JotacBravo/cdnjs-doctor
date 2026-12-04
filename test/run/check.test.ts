@@ -221,6 +221,18 @@ describe("checkLibrary", () => {
       expect(result.status === "ok" && result.diagnosis.category).not.toBe("FILEMAP_NO_MATCH");
     });
 
+    it("skips the optional files lookup rather than lose the upstream request", async () => {
+      const { fetch, calls } = router({
+        [`${CDNJS}lib/2.0.0`]: { status: 200, body: { files: [] } },
+        [CDNJS]: cdnjsAbove,
+        [NPM]: npmBoth,
+      });
+      const result = await checkLibrary(lib, deps(fetch, { budget: 2 }));
+
+      expect(result.status).toBe("ok");
+      expect(calls).not.toContain(`${CDNJS}lib/2.0.0?fields=files`);
+    });
+
     it("makes no extra request when nothing stable is above cdnjs latest", async () => {
       const { fetch, calls } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmCodemirror });
       await checkLibrary(codemirror, deps(fetch));

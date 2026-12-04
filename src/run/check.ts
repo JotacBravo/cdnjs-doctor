@@ -9,7 +9,12 @@ import { BodyTooLargeError, BudgetExceededError, HttpError, InvalidResponseError
 import { fetchNpmFiles, fetchNpmLatest, fetchNpmPackage, MAX_NPM_BYTES, successorCandidates } from "../sources/npm";
 import type { CachedUpstream, CheckError, CheckResult, RunDeps, Source } from "./types";
 
-/** Subrequests a library can need in the best case: cdnjs plus one upstream. */
+/**
+ * Subrequests a library needs at the least: cdnjs plus one upstream. The
+ * optional lookups (a cdnjs version's files, upstream files, a successor) only
+ * run when the budget still covers the required ones, so they never cause a
+ * library to be deferred.
+ */
 export const MIN_SUBREQUESTS_PER_LIBRARY = 2;
 
 /**
@@ -27,7 +32,8 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
     // cdnjs serving something below a stable version it lists usually means
     // that version has no files. One extra request checks the highest one.
     const above = cdnjs.latest === null ? undefined : newestStableAbove(cdnjs.versions, cdnjs.latest);
-    if (above !== undefined) {
+    // Keep one request for the upstream, which isn't optional.
+    if (above !== undefined && deps.http.budget.remaining >= 2) {
       const files = await fetchCdnjsVersionFiles(deps.http, name, above);
       if (files !== null && files.length === 0) cdnjs.emptyVersions = [above];
     }
