@@ -43,12 +43,12 @@ shows the evidence it is based on.
 
 ## 4. Data sources
 
-| Source | Used for | Open questions |
+| Source | Used for | What we found |
 |---|---|---|
-| `cdnjs/packages` repo tarball (codeload.github.com) | autoupdate config: `source`, `target`, `fileMap`, `ignoreVersions` | answered: 0.8 MB gzipped, 9.7 MB of tar, supports ETag/304 (docs/decisions.md, 17) |
-| `api.cdnjs.com/libraries/<name>?fields=name,version,versions` | versions currently published on cdnjs | answered: a few KB, cached 6 h, no ETag; no published rate limit |
-| `registry.npmjs.org/<pkg>` | upstream versions, `dist-tags`, `deprecated`, publish `time` | answered: full packument needed (avg 445 KB, max 5.4 MB); ETag/304 |
-| GitHub GraphQL (`refs/tags/`) | upstream versions and dates for `source: git` | answered: 1 query per repo, ~1 point of 5,000/h; needs a token |
+| `cdnjs/packages` repo tarball (codeload.github.com) | autoupdate config: `source`, `target`, `fileMap`, `ignoreVersions` | 0.8 MB gzipped, 9.7 MB of tar, supports ETag/304 (docs/decisions.md, 17) |
+| `api.cdnjs.com/libraries/<name>?fields=name,version,versions` | versions currently published on cdnjs | a few KB, cached 6 h, no ETag; no published rate limit |
+| `registry.npmjs.org/<pkg>` | upstream versions, `dist-tags`, `deprecated`, publish `time` | full packument needed (avg 445 KB, up to 69 MB for handsontable, so capped at 8 MB with the abbreviated one as fallback); ETag/304 |
+| GitHub GraphQL (`refs/tags/`) | upstream versions and dates for `source: git` | 1 query per repo, ~1 point of 5,000/h; needs a token |
 
 Every outbound request sends a `User-Agent`, caps concurrency, caches
 responses and backs off on 429/5xx.
