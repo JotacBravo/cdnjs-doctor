@@ -15,7 +15,11 @@ export interface FileMapEntry {
 export function matchFileMap(fileMap: FileMapEntry[], paths: string[]): string[] {
   const matched = new Set<string>();
   for (const entry of fileMap) {
-    const base = entry.basePath.replace(/^\.?\/+|\/+$/g, "");
+    // "", ".", "./dist/", "dist//" and "/dist" all appear or could: keep the real segments.
+    const base = entry.basePath
+      .split("/")
+      .filter((segment) => segment !== "" && segment !== ".")
+      .join("/");
     const prefix = base === "" ? "" : `${base}/`;
     const isMatch = picomatch(entry.files);
     for (const path of paths) {

@@ -30,6 +30,15 @@ describe("matchFileMap", () => {
     expect(matchFileMap([{ basePath: "", files: ["hammer*"] }], paths)).toEqual(["hammer.min.js"]);
   });
 
+  // One real config uses basePath "." (and others could write "./dist/").
+  it.each([".", "./", "/", ""])("treats basePath %j as the root", (basePath) => {
+    expect(matchFileMap([{ basePath, files: ["hammer*"] }], paths)).toEqual(["hammer.min.js"]);
+  });
+
+  it.each(["./dist", "./dist/", "dist//", "/dist"])("normalizes basePath %j to dist", (basePath) => {
+    expect(matchFileMap([{ basePath, files: ["*.js"] }], paths)).toEqual(["dist/psd.js", "dist/psd.min.js"]);
+  });
+
   it("supports the extglobs real configs use", () => {
     // From codemirror's real config.
     const codemirror = [
