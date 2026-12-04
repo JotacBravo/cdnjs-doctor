@@ -32,7 +32,17 @@ export type Upstream =
       latest?: string;
       /** npm package-level deprecation message. */
       deprecated?: string;
+      /** Whether the config's fileMap finds files in one missing version (checked upstream). */
+      fileCheck?: FileCheck;
     };
+
+export interface FileCheck {
+  version: string;
+  files: number;
+  matching: number;
+  /** The file list was cut short (very large repos), so no match proves nothing. */
+  truncated: boolean;
+}
 
 export type Category =
   | "UP_TO_DATE"

@@ -23,5 +23,8 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7"
   }
 }

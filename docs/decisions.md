@@ -462,3 +462,32 @@ which the data doesn't give.
 
 These rules were tuned on the evaluated sample, so their precision has to be
 measured again on a new sample from a later run, not on the same 30.
+
+## 38. Checking upstream files for unexplained gaps, with picomatch
+
+The other form of `FILEMAP_NO_MATCH`: the new release never reaches cdnjs at
+all because the files the config asks for aren't in it (all 6 `UNKNOWN` rows
+in the evaluation: `dist/` gone in psd.js and unicorn.js, no built file in
+hammer.js tags, a renamed project in font-linux...).
+
+Only for libraries still `UNKNOWN` or `SKIPPED_OLDER_RELEASE` after the rules
+(about 85 a day), the check lists the files of the newest missing release:
+for git, the REST trees API on the tag (one request, two if the tag has no
+`v`); for npm, the package tarball (capped at 32 MB decompressed, read with the
+existing tar reader). If no file matches the fileMap, the result is
+`FILEMAP_NO_MATCH` with the file count and the patterns as evidence. A
+truncated tree (very large repos) proves nothing and is ignored. Any failure
+in this lookup leaves the diagnosis as it was: it's extra evidence, not a
+requirement. Cost: about 85 to 170 requests and a few MB of tarballs a run.
+
+Matching needs real glob support: across the 9,586 fileMap patterns in
+cdnjs/packages, 2,047 use `@(...)`, 377 `!(...)`, 366 `+(...)`, 209 `?(...)`,
+some nested (`!(*+(demo|test)*).js`), plus brace sets. Writing that by hand
+risks getting negation wrong, so this adds the first runtime dependency:
+picomatch (MIT, no dependencies of its own; its one use of `process` is
+guarded, and the `picomatch/posix` entry skips Windows handling). The bundle
+grew from 63 to 127 KiB. Types are a small local declaration instead of
+`@types/picomatch`. A test compiles all 3,680 distinct real patterns.
+
+Unknown: which glob library the cdnjs bot uses. Rare patterns may be read
+differently, so this is evidence for a human, as everything else here is.

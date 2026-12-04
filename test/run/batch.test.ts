@@ -45,7 +45,8 @@ describe("runBatch", () => {
       lagging: 1,
       deferred: 0,
       errorsBySource: { cdnjs: 0, npm: 1, github: 0 },
-      subrequests: 8,
+      // 2 per library, plus lag-b's lookup of its missing 1.1.0 tarball.
+      subrequests: 9,
     });
   });
 

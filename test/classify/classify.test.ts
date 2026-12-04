@@ -384,3 +384,36 @@ describe("evaluation regressions", () => {
     expect(d.evidence).toEqual(['npm package "tsparticles-path-polygon" was unpublished on 2026-02-03']);
   });
 });
+
+describe("FILEMAP_NO_MATCH from an upstream file check", () => {
+  const NOW = Date.parse("2026-12-04T06:00:00Z");
+  const config: AutoupdateConfig = { source: "git", target: "https://github.com/meltingice/psd.js.git", fileMap: [{ basePath: "dist", files: ["psd.js", "psd.min.js"] }] };
+  const cdnjs = { latest: "3.4.0", versions: ["3.4.0"] };
+  const versions = [
+    { version: "3.4.0", publishedAt: Date.parse("2022-01-01T00:00:00Z") },
+    { version: "4.2.0", publishedAt: Date.parse("2025-01-01T00:00:00Z") },
+  ];
+  const withCheck = (matching: number, truncated = false): Upstream => ({
+    found: true,
+    versions,
+    fileCheck: { version: "4.2.0", files: 80, matching, truncated },
+  });
+
+  it("explains a missing release whose files don't match (psd.js v4)", () => {
+    const d = classify(config, cdnjs, withCheck(0), NOW);
+    expect(d.category).toBe("FILEMAP_NO_MATCH");
+    expect(d.evidence).toEqual([
+      "upstream 4.2.0 has 80 files, none matching the config's fileMap",
+      "fileMap: dist/psd.js, dist/psd.min.js",
+    ]);
+  });
+
+  it("doesn't conclude anything from a truncated file list", () => {
+    expect(classify(config, cdnjs, withCheck(0, true), NOW).category).toBe("UNKNOWN");
+  });
+
+  it("leaves the diagnosis alone when files do match", () => {
+    expect(classify(config, cdnjs, withCheck(2), NOW).category).toBe("UNKNOWN");
+  });
+});
+

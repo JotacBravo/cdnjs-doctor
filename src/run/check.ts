@@ -3,9 +3,10 @@ import { compare, isStable, max } from "../classify/semver";
 import type { CdnjsLibrary, Upstream } from "../classify/types";
 import type { LibraryConfig } from "../packages/parse";
 import { fetchCdnjsLibrary, fetchCdnjsVersionFiles } from "../sources/cdnjs";
-import { fetchGitTags, UnsupportedSourceError } from "../sources/github";
+import { matchFileMap } from "../packages/filemap";
+import { fetchGitFiles, fetchGitTags, type FileList, UnsupportedSourceError } from "../sources/github";
 import { BodyTooLargeError, BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
-import { fetchNpmPackage, MAX_NPM_BYTES } from "../sources/npm";
+import { fetchNpmFiles, fetchNpmPackage, MAX_NPM_BYTES } from "../sources/npm";
 import type { CachedUpstream, CheckError, CheckResult, RunDeps, Source } from "./types";
 
 /** Subrequests a library can need in the best case: cdnjs plus one upstream. */
@@ -58,7 +59,27 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
       upstream = await fetchGitTags(deps.http, deps.githubToken, autoupdate.target);
     }
 
-    const diagnosis = classify(autoupdate, cdnjs, upstream, deps.now);
+    let diagnosis = classify(autoupdate, cdnjs, upstream, deps.now);
+
+    // A missing release the rules can't explain: see whether the fileMap finds
+    // anything in it upstream. Optional: any failure leaves the diagnosis as is.
+    const newestMissing = diagnosis.missing[0];
+    if (
+      upstream.found &&
+      newestMissing !== undefined &&
+      (diagnosis.category === "UNKNOWN" || diagnosis.category === "SKIPPED_OLDER_RELEASE")
+    ) {
+      const files = await listUpstreamFiles(autoupdate.source, autoupdate.target, newestMissing, deps);
+      if (files !== null) {
+        const matching = matchFileMap(autoupdate.fileMap ?? [], files.paths).length;
+        const checked: Upstream = {
+          ...upstream,
+          fileCheck: { version: newestMissing, files: files.paths.length, matching, truncated: files.truncated },
+        };
+        diagnosis = classify(autoupdate, cdnjs, checked, deps.now);
+      }
+    }
+
     return {
       name,
       status: "ok",
@@ -70,6 +91,23 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
   } catch (error) {
     if (error instanceof BudgetExceededError) return { name, status: "deferred" };
     return { name, status: "error", error: toCheckError(error, source) };
+  }
+}
+
+/** File list of one upstream release, or null if it can't be had (never throws). */
+async function listUpstreamFiles(
+  source: "npm" | "git",
+  target: string,
+  version: string,
+  deps: RunDeps,
+): Promise<FileList | null> {
+  try {
+    if (source === "npm") return await fetchNpmFiles(deps.http, target, version);
+    if (deps.githubToken === undefined || deps.githubToken === "") return null;
+    return await fetchGitFiles(deps.http, deps.githubToken, target, version);
+  } catch {
+    // Out of budget, too large, network: the check is a bonus, not a must.
+    return null;
   }
 }
 

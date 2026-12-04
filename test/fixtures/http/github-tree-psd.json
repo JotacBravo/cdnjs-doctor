@@ -1,0 +1,334 @@
+{
+ "url": "https://api.github.com/repos/meltingice/psd.js/git/trees/v4.2.0?recursive=1",
+ "recorded": "2026-12-04",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "note": "trimmed to path and type per entry",
+ "body": {
+  "truncated": false,
+  "tree": [
+   {
+    "path": ".github",
+    "type": "tree"
+   },
+   {
+    "path": ".github/workflows",
+    "type": "tree"
+   },
+   {
+    "path": ".github/workflows/ci.yml",
+    "type": "blob"
+   },
+   {
+    "path": ".gitignore",
+    "type": "blob"
+   },
+   {
+    "path": "DEVELOPMENT.md",
+    "type": "blob"
+   },
+   {
+    "path": "LICENSE.txt",
+    "type": "blob"
+   },
+   {
+    "path": "README.md",
+    "type": "blob"
+   },
+   {
+    "path": "examples",
+    "type": "tree"
+   },
+   {
+    "path": "examples/browser.html",
+    "type": "blob"
+   },
+   {
+    "path": "examples/export-png.ts",
+    "type": "blob"
+   },
+   {
+    "path": "examples/images",
+    "type": "tree"
+   },
+   {
+    "path": "examples/images/example-cmyk.psd",
+    "type": "blob"
+   },
+   {
+    "path": "examples/images/example-greyscale.psd",
+    "type": "blob"
+   },
+   {
+    "path": "examples/images/example.psd",
+    "type": "blob"
+   },
+   {
+    "path": "examples/images/example16.psd",
+    "type": "blob"
+   },
+   {
+    "path": "examples/layer-comps.ts",
+    "type": "blob"
+   },
+   {
+    "path": "examples/text.ts",
+    "type": "blob"
+   },
+   {
+    "path": "examples/tree.ts",
+    "type": "blob"
+   },
+   {
+    "path": "package-lock.json",
+    "type": "blob"
+   },
+   {
+    "path": "package.json",
+    "type": "blob"
+   },
+   {
+    "path": "src",
+    "type": "tree"
+   },
+   {
+    "path": "src/descriptor.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/engine-data.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/image.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/index.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/layer-info.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/layer-styles.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/layer.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/linked-files.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/nodes.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/path-record.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/patterns.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/png.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/psd.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/reader.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/resources.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/shapes.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/type-tool.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test",
+    "type": "tree"
+   },
+   {
+    "path": "test/color-modes.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures",
+    "type": "tree"
+   },
+   {
+    "path": "test/fixtures/README.md",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/alignment_modes.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/bitmap.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/blendmodes.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/cantGetTextSizes.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/curves-with-vectormask.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/drop-shadow-groups.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/effect-stroke-gradient.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/empty-layer-subgroups.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/empty-layer.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/example.psb",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/example.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/guides.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/indexed.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/locked.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/mask-parameters-no-real-channel.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/mask_parameters.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/multichannel-pattern-fill.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/one_layer.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/path.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/pattern-fill.psb",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/pixel.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/placedLayer.psb",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/placedLayer.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/simplest.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/slices.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/solid-color-fill.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/stroke-width-points-300dpi.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/text.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/fixtures/vector-mask2.psd",
+    "type": "blob"
+   },
+   {
+    "path": "test/images.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/layer-info.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/package.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/parsing.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/resources.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/text.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "test/tree.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "tsconfig.build.json",
+    "type": "blob"
+   },
+   {
+    "path": "tsconfig.json",
+    "type": "blob"
+   }
+  ]
+ }
+}

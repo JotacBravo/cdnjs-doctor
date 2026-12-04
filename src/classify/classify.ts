@@ -194,6 +194,24 @@ function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: 
     ]);
   }
 
+  // FILEMAP_NO_MATCH, second form: the newest missing release exists upstream
+  // but none of its files match the fileMap, so the bot has nothing to publish.
+  const check = upstream.fileCheck;
+  if (check !== undefined && !check.truncated && check.matching === 0 && missingNames.includes(check.version)) {
+    return result(
+      "FILEMAP_NO_MATCH",
+      "high",
+      [
+        check.files === 0
+          ? `upstream ${check.version} has no files`
+          : `upstream ${check.version} has ${String(check.files)} files, none matching the config's fileMap`,
+        `fileMap: ${describeFileMap(config.fileMap ?? [])}`,
+        ...staleNote,
+      ],
+      missingNames,
+    );
+  }
+
   // QUEUE_LAG
   const old = missing.filter((v) => v.publishedAt === undefined || now - v.publishedAt >= QUEUE_WINDOW_MS);
   if (old.length === 0) {
@@ -241,6 +259,11 @@ export function looksLikeRelease(tag: string): boolean {
   if (/^\d{4}[-.]\d{1,2}[-.]\d{1,2}$/.test(tag)) return false;
   if (/(alpha|beta|rc|pre|dev|snapshot|canary|nightly|next)/i.test(tag)) return false;
   return /^v?\d+\.\d+/.test(tag);
+}
+
+function describeFileMap(fileMap: { basePath: string; files: string[] }[]): string {
+  const globs = fileMap.flatMap((e) => e.files.map((f) => (e.basePath === "" ? f : `${e.basePath.replace(/\/+$/, "")}/${f}`)));
+  return globs.length === 0 ? "(empty)" : list(globs);
 }
 
 function result(

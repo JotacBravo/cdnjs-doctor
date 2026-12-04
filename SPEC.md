@@ -89,7 +89,7 @@ Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
 | Category | Rule |
 |---|---|
 | `SOURCE_BROKEN` | npm package / git repo in `target` not found or unpublished (a deprecated package is only noted in the evidence) |
-| `FILEMAP_NO_MATCH` | cdnjs lists a stable version above the one it serves, and that version has no files |
+| `FILEMAP_NO_MATCH` | cdnjs lists a stable version above the one it serves and that version has no files; or the newest missing release exists upstream but none of its files match the `fileMap` |
 | `MISTAGGED_VERSION` | cdnjs latest is deprecated upstream and ranks above npm's `latest` tag |
 | `AHEAD_OF_UPSTREAM_LATEST` | cdnjs latest is a stable version above npm's `latest` tag, with no deprecation |
 | `NON_SEMVER_UPSTREAM` | upstream has non-semver releases newer than cdnjs latest (bare numbers, dates and hyphen-less prereleases don't count) |

@@ -108,3 +108,47 @@ function tagDate(target: unknown): number | undefined {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+export interface FileList {
+  paths: string[];
+  /** GitHub cuts very large trees short; a missing match then proves nothing. */
+  truncated: boolean;
+}
+
+/**
+ * Every file path in a tagged release, from the REST trees API (one request,
+ * or two when the tag has a "v" prefix that was dropped from the version).
+ * Null when neither tag exists.
+ */
+export async function fetchGitFiles(
+  client: HttpClient,
+  token: string,
+  target: string,
+  version: string,
+): Promise<FileList | null> {
+  const repo = parseGitHubRepo(target);
+  if (repo === null) throw new UnsupportedSourceError(target);
+
+  for (const tag of [`v${version}`, version]) {
+    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/git/trees/${encodeURIComponent(tag)}?recursive=1`;
+    const response = await request(client, url, {
+      accept: "application/vnd.github+json",
+      headers: { authorization: `bearer ${token}` },
+    });
+    if (response.status === 404 || response.status === 422) {
+      await response.body?.cancel();
+      continue;
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new HttpError(url, response.status, 1);
+    }
+    const body = await readJson(response);
+    if (!isRecord(body) || !Array.isArray(body.tree)) throw new InvalidResponseError(url, "no tree");
+    const paths = body.tree
+      .filter((e): e is Record<string, unknown> => isRecord(e) && e.type === "blob" && typeof e.path === "string")
+      .map((e) => String(e.path));
+    return { paths, truncated: body.truncated === true };
+  }
+  return null;
+}

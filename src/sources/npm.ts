@@ -1,5 +1,6 @@
 import type { Upstream, UpstreamVersion } from "../classify/types";
-import { BodyTooLargeError, HttpError, InvalidResponseError, readJsonCapped, request, type HttpClient } from "./http";
+import { readTar } from "../packages/tar";
+import { BodyTooLargeError, HttpError, InvalidResponseError, readCapped, readJsonCapped, request, type HttpClient } from "./http";
 
 export const NPM_REGISTRY = "https://registry.npmjs.org";
 
@@ -113,4 +114,40 @@ export function toUpstream(body: unknown, url: string): Upstream {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Largest package tarball read, once decompressed. */
+export const MAX_TARBALL_BYTES = 32 * 1024 * 1024;
+
+/**
+ * Every file path in one published version, read from its tarball, relative
+ * to the package root (the tarball's top folder, usually "package/", is
+ * dropped). Null when the tarball doesn't exist.
+ */
+export async function fetchNpmFiles(
+  client: HttpClient,
+  name: string,
+  version: string,
+  maxBytes = MAX_TARBALL_BYTES,
+): Promise<{ paths: string[]; truncated: false } | null> {
+  const base = name.startsWith("@") ? name.slice(name.indexOf("/") + 1) : name;
+  const url = `${NPM_REGISTRY}/${name}/-/${base}-${version}.tgz`;
+  const response = await request(client, url);
+  if (response.status === 404) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.ok || response.body === null) {
+    await response.body?.cancel();
+    throw new HttpError(url, response.status, 1);
+  }
+  const body = response.body as ReadableStream<Uint8Array>;
+  const tar = await readCapped(body.pipeThrough(new DecompressionStream("gzip")), maxBytes, url);
+  const paths: string[] = [];
+  for (const entry of readTar(tar)) {
+    if (entry.type !== "file") continue;
+    const slash = entry.path.indexOf("/");
+    if (slash > 0) paths.push(entry.path.slice(slash + 1));
+  }
+  return { paths, truncated: false };
 }

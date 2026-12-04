@@ -6,6 +6,9 @@ import cdnjsNotFound from "../fixtures/http/cdnjs-not-found.json";
 import githubCanvasXpress from "../fixtures/http/github-canvasxpress.json";
 import npmCodemirror from "../fixtures/http/npm-codemirror.json";
 import npmNotFound from "../fixtures/http/npm-not-found.json";
+import psdTree from "../fixtures/http/github-tree-psd.json";
+import pnpGraph from "../fixtures/packages/pnp-graph-4.23.0-paths.json";
+import { buildTar, gzip } from "../helpers/tar";
 import { deps, memoryCache, router } from "../helpers/router";
 
 const CDNJS = "https://api.cdnjs.com/libraries/";
@@ -199,6 +202,66 @@ describe("checkLibrary", () => {
       const { fetch, calls } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmCodemirror });
       await checkLibrary(codemirror, deps(fetch));
       expect(calls).toHaveLength(2);
+    });
+  });
+
+  describe("upstream file check for unexplained gaps", () => {
+    it("psd.js: v4.2.0 on GitHub has no dist/, so FILEMAP_NO_MATCH (recorded tree)", async () => {
+      const psd: LibraryConfig = {
+        name: "psd.js",
+        path: "packages/p/psd.js.json",
+        autoupdate: { source: "git", target: "git://github.com/meltingice/psd.js.git", fileMap: [{ basePath: "dist", files: ["psd.js", "psd.min.js", "psd.js.map"] }] },
+      };
+      const tags = { status: 200, body: { data: { repository: { refs: { nodes: [
+        { name: "v4.2.0", target: { committedDate: "2025-01-01T00:00:00Z" } },
+        { name: "v3.4.0", target: { committedDate: "2022-01-01T00:00:00Z" } },
+      ] } } } } };
+      const { fetch, calls } = router({
+        [CDNJS]: { status: 200, body: { version: "3.4.0", versions: ["3.4.0"] } },
+        [GRAPHQL]: tags,
+        "https://api.github.com/repos/meltingice/psd.js/git/trees/": psdTree,
+      });
+      const result = await checkLibrary(psd, deps(fetch));
+
+      expect(calls).toContain("https://api.github.com/repos/meltingice/psd.js/git/trees/v4.2.0?recursive=1");
+      expect(result).toMatchObject({ status: "ok", diagnosis: { category: "FILEMAP_NO_MATCH", missing: ["4.2.0"] } });
+    });
+
+    it("pnp-graph: the 4.23.0 npm tarball has no dist/ (real file list)", async () => {
+      const graph: LibraryConfig = {
+        name: "pnp-graph",
+        path: "packages/p/pnp-graph.json",
+        autoupdate: { source: "npm", target: "@pnp/graph", fileMap: [{ basePath: "dist", files: ["**/!(*.ts)"] }] },
+      };
+      const tarball = await gzip(buildTar(pnpGraph.paths.map((path) => ({ path, content: "x" }))));
+      const { fetch } = router({
+        [CDNJS]: { status: 200, body: { version: "1.3.11", versions: ["1.3.11"] } },
+        "https://registry.npmjs.org/@pnp/graph/-/": () => new Response(tarball),
+        [NPM]: {
+          status: 200,
+          body: {
+            "dist-tags": { latest: "4.23.0" },
+            versions: { "1.3.11": {}, "4.23.0": {} },
+            time: { "1.3.11": "2020-02-14T00:00:00Z", "4.23.0": "2026-12-04T00:00:00Z" },
+          },
+        },
+      });
+      const result = await checkLibrary(graph, { ...deps(fetch), now: Date.parse("2026-12-10T00:00:00Z") });
+
+      expect(result).toMatchObject({ status: "ok", diagnosis: { category: "FILEMAP_NO_MATCH" } });
+    });
+
+    it("keeps the diagnosis when the file lookup fails", async () => {
+      const { fetch } = router({
+        [CDNJS]: { status: 200, body: { version: "1.0.0", versions: ["1.0.0"] } },
+        "https://registry.npmjs.org/lib/-/": { status: 500, body: null },
+        [NPM]: {
+          status: 200,
+          body: { "dist-tags": { latest: "2.0.0" }, versions: { "1.0.0": {}, "2.0.0": {} }, time: { "1.0.0": "2026-01-01T00:00:00Z", "2.0.0": "2026-06-01T00:00:00Z" } },
+        },
+      });
+      const lib: LibraryConfig = { name: "lib", path: "p", autoupdate: { source: "npm", target: "lib", fileMap: [] } };
+      expect(await checkLibrary(lib, deps(fetch))).toMatchObject({ status: "ok", diagnosis: { category: "UNKNOWN" } });
     });
   });
 
