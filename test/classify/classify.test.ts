@@ -6,6 +6,8 @@ import codemirror from "../fixtures/cases/codemirror-mistagged.json";
 import mermaidFileLimit from "../fixtures/cases/mermaid-file-limit.json";
 import mermaidSkipped from "../fixtures/cases/mermaid-skipped-older-release.json";
 import mermaidUpToDate from "../fixtures/cases/mermaid-up-to-date.json";
+import sixToFive from "../fixtures/cases/6to5-deprecated-up-to-date.json";
+import awesomeQr from "../fixtures/cases/awesome-qr-prerelease-latest.json";
 
 /** Shape of test/fixtures/cases/*.json: dates as ISO strings, like the sources. */
 interface Case {
@@ -17,6 +19,7 @@ interface Case {
   upstream: {
     found: boolean;
     latest?: string;
+    deprecated?: string;
     versions?: { version: string; publishedAt?: string; deprecated?: string }[];
   };
   expected: string;
@@ -27,6 +30,7 @@ function run(c: Case) {
     ? {
         found: true,
         ...(c.upstream.latest === undefined ? {} : { latest: c.upstream.latest }),
+        ...(c.upstream.deprecated === undefined ? {} : { deprecated: c.upstream.deprecated }),
         versions: (c.upstream.versions ?? []).map((v) => ({
           version: v.version,
           ...(v.publishedAt === undefined ? {} : { publishedAt: Date.parse(v.publishedAt) }),
@@ -38,7 +42,7 @@ function run(c: Case) {
 }
 
 describe("real cases", () => {
-  const cases = [canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped, mermaidUpToDate] as Case[];
+  const cases = [canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped, mermaidUpToDate, sixToFive, awesomeQr] as Case[];
 
   it.each(cases.map((c) => [`${c.library} -> ${c.expected}`, c] as const))("%s", (_, c) => {
     const d = run(c);
@@ -67,6 +71,17 @@ describe("real cases", () => {
     const d = run(mermaidUpToDate as Case);
     expect(d.missing).toEqual([]);
     expect(d.evidence.join("\n")).toContain("8.4.5");
+  });
+
+  // Regressions from the first full run (2026-12-03): 171 deprecated packages
+  // that cdnjs already had in full were called SOURCE_BROKEN.
+  it("6to5: a deprecated package with its last version on cdnjs is up to date", () => {
+    const d = run(sixToFive as Case);
+    expect(d.evidence.join("\n")).toContain("npm package is deprecated");
+  });
+
+  it("awesome-qr: a prerelease npm itself tags latest isn't PRERELEASE_BLOCKING", () => {
+    expect(run(awesomeQr as Case).category).not.toBe("PRERELEASE_BLOCKING");
   });
 
   it("mermaid on 2026-09-26: the file-limit releases stay unexplained", () => {
@@ -103,12 +118,21 @@ describe("rules", () => {
     check({ latest: "1.0.0", versions: ["1.0.0"] }, { found: false }, "SOURCE_BROKEN");
   });
 
-  it("SOURCE_BROKEN when the whole package is deprecated", () => {
+  it("not SOURCE_BROKEN when a deprecated package is fully on cdnjs", () => {
     check(
       { latest: "1.0.0", versions: ["1.0.0"] },
-      { found: true, deprecated: "moved to @scope/lib", versions: [v("1.0.0", 100)] },
-      "SOURCE_BROKEN",
+      { found: true, latest: "1.0.0", deprecated: "moved to @scope/lib", versions: [v("1.0.0", 100, "moved to @scope/lib")] },
+      "UP_TO_DATE",
     );
+  });
+
+  it("a deprecated package still lags when cdnjs misses its last versions", () => {
+    const d = check(
+      { latest: "1.0.0", versions: ["1.0.0"] },
+      { found: true, latest: "1.1.0", deprecated: "use other", versions: [v("1.0.0", 100), v("1.1.0", 30)] },
+      "UNKNOWN",
+    );
+    expect(d.evidence).toContain('npm package is deprecated: "use other"');
   });
 
   it("MISTAGGED_VERSION (medium) when cdnjs latest is above npm's latest tag", () => {
@@ -127,6 +151,14 @@ describe("rules", () => {
       "PRERELEASE_BLOCKING",
     );
     expect(d.missing).toEqual(["1.5.0"]);
+  });
+
+  it("not PRERELEASE_BLOCKING when npm's latest tag is that prerelease", () => {
+    check(
+      { latest: "2.0.0-rc.1", versions: ["1.0.0", "2.0.0-rc.1"] },
+      { found: true, latest: "2.0.0-rc.1", versions: [v("1.0.0", 300), v("2.0.0-rc.1", 20)] },
+      "UP_TO_DATE",
+    );
   });
 
   it("UP_TO_DATE when every stable release is there", () => {

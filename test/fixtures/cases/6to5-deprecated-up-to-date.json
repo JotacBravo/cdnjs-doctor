@@ -1,0 +1,1507 @@
+{
+  "library": "6to5",
+  "source": "https://api.cdnjs.com/libraries/6to5",
+  "notes": "Deprecated on npm (renamed to babel) and cdnjs already has its last version: nothing is stuck. The first full run (2026-12-03) wrongly put it, and 170 others like it, in SOURCE_BROKEN. Data fetched 2026-12-04.",
+  "now": "2026-12-04T02:00:00.000Z",
+  "config": {
+    "source": "npm",
+    "target": "6to5",
+    "fileMap": [
+      {
+        "basePath": "",
+        "files": [
+          "browser-polyfill.js",
+          "browser.js"
+        ]
+      }
+    ]
+  },
+  "cdnjs": {
+    "latest": "3.6.5",
+    "versions": [
+      "3.6.5",
+      "3.6.4",
+      "3.6.3",
+      "3.6.2",
+      "3.6.1",
+      "3.6.0",
+      "3.5.3",
+      "3.5.2",
+      "3.5.1",
+      "3.5.0",
+      "3.4.1",
+      "3.4.0",
+      "3.3.12",
+      "3.3.11",
+      "3.3.10",
+      "3.3.9",
+      "3.3.7",
+      "3.3.5",
+      "3.3.4",
+      "3.3.3",
+      "3.3.2",
+      "3.3.1",
+      "3.3.0",
+      "3.2.1",
+      "3.2.0",
+      "3.1.1",
+      "3.1.0",
+      "3.0.16",
+      "3.0.15",
+      "3.0.14",
+      "3.0.13",
+      "3.0.12",
+      "3.0.11",
+      "3.0.10",
+      "3.0.9",
+      "3.0.8",
+      "3.0.7",
+      "3.0.6",
+      "3.0.5",
+      "3.0.4",
+      "3.0.3",
+      "3.0.2",
+      "3.0.1",
+      "3.0.0",
+      "2.13.7",
+      "2.13.6",
+      "2.13.5",
+      "2.13.4",
+      "2.13.3",
+      "2.13.2",
+      "2.13.1",
+      "2.13.0",
+      "2.12.6",
+      "2.12.5",
+      "2.12.4",
+      "2.12.3",
+      "2.12.2",
+      "2.12.1",
+      "2.12.0",
+      "2.11.4",
+      "2.11.3",
+      "2.11.2",
+      "2.11.1",
+      "2.11.0",
+      "2.10.1",
+      "2.10.0",
+      "2.9.4",
+      "2.9.3",
+      "2.9.2",
+      "2.9.1",
+      "2.9.0",
+      "2.8.2",
+      "2.8.1",
+      "2.8.0",
+      "2.7.4",
+      "2.7.3",
+      "2.7.2",
+      "2.7.1",
+      "2.7.0",
+      "2.6.3",
+      "2.6.2",
+      "2.6.1",
+      "2.6.0",
+      "2.5.0",
+      "2.4.10",
+      "2.4.9",
+      "2.4.8",
+      "2.4.7",
+      "2.4.6",
+      "2.4.5",
+      "2.4.4",
+      "2.4.3",
+      "2.4.2",
+      "2.4.1",
+      "2.4.0",
+      "2.3.2",
+      "2.3.1",
+      "2.3.0",
+      "2.2.0",
+      "2.1.0",
+      "2.0.4",
+      "2.0.3",
+      "2.0.2",
+      "2.0.1",
+      "2.0.0",
+      "1.15.0",
+      "1.14.17",
+      "1.14.16",
+      "1.14.15",
+      "1.14.14",
+      "1.14.13",
+      "1.14.12",
+      "1.14.11",
+      "1.14.10",
+      "1.14.9",
+      "1.14.8",
+      "1.14.7",
+      "1.14.6",
+      "1.14.5",
+      "1.14.4",
+      "1.14.3",
+      "1.14.2",
+      "1.14.1",
+      "1.14.0",
+      "1.13.13",
+      "1.13.12",
+      "1.13.11",
+      "1.13.10",
+      "1.13.9",
+      "1.13.8",
+      "1.13.7",
+      "1.13.6",
+      "1.13.5",
+      "1.13.4",
+      "1.13.3",
+      "1.13.2",
+      "1.13.1",
+      "1.13.0",
+      "1.12.26",
+      "1.12.25",
+      "1.12.24",
+      "1.12.23",
+      "1.12.22",
+      "1.12.21",
+      "1.12.20",
+      "1.12.19",
+      "1.12.18",
+      "1.12.17",
+      "1.12.16",
+      "1.12.15",
+      "1.12.14",
+      "1.12.13",
+      "1.12.12",
+      "1.12.11",
+      "1.12.10",
+      "1.12.9",
+      "1.12.8",
+      "1.12.7",
+      "1.12.6",
+      "1.12.5",
+      "1.12.4",
+      "1.12.3",
+      "1.12.2",
+      "1.12.1",
+      "1.12.0",
+      "1.11.15",
+      "1.11.14",
+      "1.11.13",
+      "1.11.12",
+      "1.11.11",
+      "1.11.10",
+      "1.11.9",
+      "1.11.8",
+      "1.11.7",
+      "1.11.6",
+      "1.11.5",
+      "1.11.4",
+      "1.11.3",
+      "1.11.2",
+      "1.11.1",
+      "1.11.0",
+      "1.10.12",
+      "1.10.11",
+      "1.10.10",
+      "1.10.9",
+      "1.10.8",
+      "1.10.7",
+      "1.10.6",
+      "1.10.5",
+      "1.10.4"
+    ]
+  },
+  "upstream": {
+    "found": true,
+    "latest": "3.6.5",
+    "versions": [
+      {
+        "version": "0.0.2",
+        "publishedAt": "2014-10-01T01:07:26.816Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.3",
+        "publishedAt": "2014-10-01T04:37:46.531Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.4",
+        "publishedAt": "2014-10-01T04:49:55.256Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.5",
+        "publishedAt": "2014-10-01T08:23:36.486Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.7",
+        "publishedAt": "2014-10-01T23:59:06.740Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.8",
+        "publishedAt": "2014-10-02T00:00:38.030Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.9",
+        "publishedAt": "2014-10-03T10:01:24.296Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.0.10",
+        "publishedAt": "2014-10-05T01:33:17.425Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.0",
+        "publishedAt": "2014-10-06T06:02:30.883Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.1",
+        "publishedAt": "2014-10-06T09:53:30.438Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.2",
+        "publishedAt": "2014-10-06T21:09:33.361Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.3",
+        "publishedAt": "2014-10-07T07:40:18.751Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.4",
+        "publishedAt": "2014-10-07T09:25:33.511Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.5",
+        "publishedAt": "2014-10-07T10:18:36.520Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.6",
+        "publishedAt": "2014-10-07T23:18:55.181Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.1.7",
+        "publishedAt": "2014-10-08T04:42:22.690Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "0.2.0",
+        "publishedAt": "2014-10-08T08:07:14.131Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.0.0",
+        "publishedAt": "2014-10-08T12:05:29.949Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.0.1",
+        "publishedAt": "2014-10-08T12:13:45.456Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.2.0",
+        "publishedAt": "2014-10-08T12:55:08.597Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.3.0",
+        "publishedAt": "2014-10-08T13:00:21.820Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.3.1",
+        "publishedAt": "2014-10-08T13:13:24.692Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.4.0",
+        "publishedAt": "2014-10-09T03:06:20.218Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.0",
+        "publishedAt": "2014-10-09T03:38:05.567Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.1",
+        "publishedAt": "2014-10-09T04:05:18.831Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.2",
+        "publishedAt": "2014-10-09T08:02:42.989Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.3",
+        "publishedAt": "2014-10-09T09:20:21.146Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.4",
+        "publishedAt": "2014-10-09T11:42:11.081Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.5.5",
+        "publishedAt": "2014-10-09T11:59:31.719Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.6.0",
+        "publishedAt": "2014-10-09T12:18:16.295Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.0",
+        "publishedAt": "2014-10-09T13:54:48.552Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.1",
+        "publishedAt": "2014-10-09T23:58:41.431Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.2",
+        "publishedAt": "2014-10-10T02:52:04.251Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.3",
+        "publishedAt": "2014-10-10T02:57:54.207Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.4",
+        "publishedAt": "2014-10-10T04:08:44.619Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.5",
+        "publishedAt": "2014-10-10T04:50:34.323Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.6",
+        "publishedAt": "2014-10-10T05:39:13.017Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.7",
+        "publishedAt": "2014-10-10T05:57:15.138Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.8",
+        "publishedAt": "2014-10-10T09:12:22.910Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.9",
+        "publishedAt": "2014-10-10T12:10:57.824Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.10",
+        "publishedAt": "2014-10-10T23:47:53.283Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.11",
+        "publishedAt": "2014-10-11T00:51:03.591Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.12",
+        "publishedAt": "2014-10-11T04:03:53.731Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.13",
+        "publishedAt": "2014-10-11T05:52:10.205Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.14",
+        "publishedAt": "2014-10-11T13:24:54.023Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.15",
+        "publishedAt": "2014-10-11T22:43:35.724Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.16",
+        "publishedAt": "2014-10-12T02:43:38.395Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.7.17",
+        "publishedAt": "2014-10-12T04:34:58.067Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.8.0",
+        "publishedAt": "2014-10-13T04:31:59.384Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.8.1",
+        "publishedAt": "2014-10-13T04:48:30.309Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.8.2",
+        "publishedAt": "2014-10-13T05:37:17.153Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.8.3",
+        "publishedAt": "2014-10-13T09:15:04.340Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.8.4",
+        "publishedAt": "2014-10-13T21:13:34.767Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.0",
+        "publishedAt": "2014-10-14T07:16:24.490Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.1",
+        "publishedAt": "2014-10-14T08:35:21.235Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.2",
+        "publishedAt": "2014-10-14T20:40:31.885Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.3",
+        "publishedAt": "2014-10-15T04:36:22.145Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.4",
+        "publishedAt": "2014-10-15T09:40:38.820Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.5",
+        "publishedAt": "2014-10-15T10:54:55.941Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.6",
+        "publishedAt": "2014-10-15T23:04:02.779Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.7",
+        "publishedAt": "2014-10-17T10:30:37.651Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.8",
+        "publishedAt": "2014-10-18T04:50:45.995Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.9",
+        "publishedAt": "2014-10-19T00:30:41.182Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.9.10",
+        "publishedAt": "2014-10-20T10:00:25.034Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.1",
+        "publishedAt": "2014-10-25T01:58:55.798Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.2",
+        "publishedAt": "2014-10-25T02:06:08.868Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.3",
+        "publishedAt": "2014-10-25T06:26:01.357Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.4",
+        "publishedAt": "2014-10-27T23:56:02.204Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.5",
+        "publishedAt": "2014-10-28T00:01:14.101Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.6",
+        "publishedAt": "2014-10-28T02:20:40.686Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.7",
+        "publishedAt": "2014-10-29T10:01:26.427Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.8",
+        "publishedAt": "2014-10-31T00:45:12.974Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.9",
+        "publishedAt": "2014-10-31T10:40:58.447Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.10",
+        "publishedAt": "2014-11-01T05:09:52.191Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.11",
+        "publishedAt": "2014-11-07T02:18:03.134Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.10.12",
+        "publishedAt": "2014-11-07T02:53:35.857Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.0",
+        "publishedAt": "2014-11-09T07:46:21.753Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.1",
+        "publishedAt": "2014-11-09T10:39:45.497Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.2",
+        "publishedAt": "2014-11-09T11:28:35.879Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.3",
+        "publishedAt": "2014-11-09T13:22:41.557Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.4",
+        "publishedAt": "2014-11-10T02:02:41.632Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.5",
+        "publishedAt": "2014-11-10T02:11:08.170Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.6",
+        "publishedAt": "2014-11-10T05:47:12.442Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.7",
+        "publishedAt": "2014-11-10T14:07:51.821Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.8",
+        "publishedAt": "2014-11-10T20:52:14.524Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.9",
+        "publishedAt": "2014-11-10T21:08:00.081Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.10",
+        "publishedAt": "2014-11-10T22:48:59.589Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.11",
+        "publishedAt": "2014-11-11T02:06:41.724Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.12",
+        "publishedAt": "2014-11-11T02:15:07.461Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.13",
+        "publishedAt": "2014-11-11T03:31:40.339Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.14",
+        "publishedAt": "2014-11-11T04:35:57.921Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.11.15",
+        "publishedAt": "2014-11-11T06:17:42.147Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.0",
+        "publishedAt": "2014-11-11T08:15:30.626Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.1",
+        "publishedAt": "2014-11-11T13:48:30.917Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.2",
+        "publishedAt": "2014-11-12T01:22:44.102Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.3",
+        "publishedAt": "2014-11-12T07:44:17.494Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.4",
+        "publishedAt": "2014-11-12T14:17:17.752Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.5",
+        "publishedAt": "2014-11-13T01:27:16.947Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.6",
+        "publishedAt": "2014-11-13T01:56:22.092Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.7",
+        "publishedAt": "2014-11-13T02:20:19.391Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.8",
+        "publishedAt": "2014-11-13T02:43:25.421Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.9",
+        "publishedAt": "2014-11-13T15:24:45.779Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.10",
+        "publishedAt": "2014-11-13T20:41:19.579Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.11",
+        "publishedAt": "2014-11-14T08:40:15.548Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.12",
+        "publishedAt": "2014-11-14T12:15:56.498Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.13",
+        "publishedAt": "2014-11-14T16:09:16.328Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.14",
+        "publishedAt": "2014-11-15T00:31:33.093Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.15",
+        "publishedAt": "2014-11-15T00:42:48.758Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.16",
+        "publishedAt": "2014-11-16T03:40:04.246Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.17",
+        "publishedAt": "2014-11-16T08:30:17.801Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.18",
+        "publishedAt": "2014-11-16T10:01:52.809Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.19",
+        "publishedAt": "2014-11-17T03:11:06.399Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.20",
+        "publishedAt": "2014-11-17T03:25:14.744Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.21",
+        "publishedAt": "2014-11-19T02:50:24.259Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.22",
+        "publishedAt": "2014-11-19T13:52:14.786Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.23",
+        "publishedAt": "2014-11-20T05:04:39.601Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.24",
+        "publishedAt": "2014-11-20T05:57:16.262Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.25",
+        "publishedAt": "2014-11-20T10:30:56.257Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.12.26",
+        "publishedAt": "2014-11-21T06:11:58.924Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.0",
+        "publishedAt": "2014-11-22T12:46:57.922Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.1",
+        "publishedAt": "2014-11-22T14:18:12.357Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.2",
+        "publishedAt": "2014-11-23T01:03:23.899Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.3",
+        "publishedAt": "2014-11-23T07:52:55.882Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.4",
+        "publishedAt": "2014-11-23T09:18:16.628Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.5",
+        "publishedAt": "2014-11-23T10:48:21.633Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.6",
+        "publishedAt": "2014-11-23T10:52:31.028Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.7",
+        "publishedAt": "2014-11-23T11:58:29.110Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.8",
+        "publishedAt": "2014-11-23T13:38:36.331Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.9",
+        "publishedAt": "2014-11-23T13:49:05.099Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.10",
+        "publishedAt": "2014-11-23T14:03:19.359Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.11",
+        "publishedAt": "2014-11-23T23:25:04.275Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.12",
+        "publishedAt": "2014-11-25T08:05:01.038Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.13.13",
+        "publishedAt": "2014-11-25T08:50:59.157Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.0",
+        "publishedAt": "2014-11-25T13:07:32.335Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.1",
+        "publishedAt": "2014-11-25T13:44:33.333Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.2",
+        "publishedAt": "2014-11-25T23:55:56.571Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.3",
+        "publishedAt": "2014-11-26T05:22:55.654Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.4",
+        "publishedAt": "2014-11-26T06:26:04.917Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.5",
+        "publishedAt": "2014-11-30T00:17:06.466Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.6",
+        "publishedAt": "2014-11-30T12:41:26.768Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.7",
+        "publishedAt": "2014-12-03T23:20:20.952Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.8",
+        "publishedAt": "2014-12-03T23:26:28.085Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.9",
+        "publishedAt": "2014-12-03T23:32:31.558Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.10",
+        "publishedAt": "2014-12-03T23:37:17.457Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.11",
+        "publishedAt": "2014-12-04T23:12:04.648Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.12",
+        "publishedAt": "2014-12-04T23:59:37.617Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.13",
+        "publishedAt": "2014-12-05T12:13:26.307Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.14",
+        "publishedAt": "2014-12-05T13:05:23.968Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.15",
+        "publishedAt": "2014-12-06T09:47:41.848Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.16",
+        "publishedAt": "2014-12-06T09:49:56.754Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.14.17",
+        "publishedAt": "2014-12-06T12:38:59.827Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "1.15.0",
+        "publishedAt": "2014-12-13T01:19:35.074Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.0.0",
+        "publishedAt": "2014-12-27T12:58:18.023Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.0.1",
+        "publishedAt": "2014-12-27T14:04:11.558Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.0.2",
+        "publishedAt": "2014-12-27T14:16:38.231Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.0.3",
+        "publishedAt": "2014-12-27T22:39:16.672Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.0.4",
+        "publishedAt": "2014-12-28T00:07:45.132Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.1.0",
+        "publishedAt": "2014-12-28T14:42:47.451Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.2.0",
+        "publishedAt": "2014-12-29T01:50:22.672Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.3.0",
+        "publishedAt": "2015-01-01T11:42:05.075Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.3.1",
+        "publishedAt": "2015-01-01T13:47:34.453Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.3.2",
+        "publishedAt": "2015-01-01T14:06:03.476Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.0",
+        "publishedAt": "2015-01-01T15:27:34.348Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.1",
+        "publishedAt": "2015-01-01T16:01:53.045Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.2",
+        "publishedAt": "2015-01-01T17:27:04.301Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.3",
+        "publishedAt": "2015-01-01T18:21:02.636Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.4",
+        "publishedAt": "2015-01-02T08:26:19.410Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.5",
+        "publishedAt": "2015-01-02T11:24:13.078Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.6",
+        "publishedAt": "2015-01-02T18:30:41.904Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.7",
+        "publishedAt": "2015-01-02T19:12:05.283Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.8",
+        "publishedAt": "2015-01-02T20:38:28.326Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.9",
+        "publishedAt": "2015-01-04T08:51:03.446Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.4.10",
+        "publishedAt": "2015-01-04T08:53:00.450Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.5.0",
+        "publishedAt": "2015-01-04T13:18:44.059Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.6.0",
+        "publishedAt": "2015-01-06T06:45:18.360Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.6.1",
+        "publishedAt": "2015-01-06T09:05:54.647Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.6.2",
+        "publishedAt": "2015-01-06T09:17:33.526Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.6.3",
+        "publishedAt": "2015-01-06T13:34:12.962Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.7.0",
+        "publishedAt": "2015-01-07T03:04:20.941Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.7.1",
+        "publishedAt": "2015-01-07T03:17:46.916Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.7.2",
+        "publishedAt": "2015-01-07T07:40:33.148Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.7.3",
+        "publishedAt": "2015-01-07T11:57:39.614Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.7.4",
+        "publishedAt": "2015-01-07T14:05:08.379Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.8.0",
+        "publishedAt": "2015-01-08T11:51:56.863Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.8.1",
+        "publishedAt": "2015-01-08T12:17:26.887Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.8.2",
+        "publishedAt": "2015-01-08T13:11:13.198Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.9.0",
+        "publishedAt": "2015-01-08T19:05:14.606Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.9.1",
+        "publishedAt": "2015-01-09T08:37:03.142Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.9.2",
+        "publishedAt": "2015-01-09T08:54:16.378Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.9.3",
+        "publishedAt": "2015-01-09T09:12:56.446Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.9.4",
+        "publishedAt": "2015-01-10T05:30:42.997Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.10.0",
+        "publishedAt": "2015-01-12T00:55:26.445Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.10.1",
+        "publishedAt": "2015-01-12T09:12:55.590Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.11.0",
+        "publishedAt": "2015-01-12T14:55:48.024Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.11.1",
+        "publishedAt": "2015-01-12T21:24:40.571Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.11.2",
+        "publishedAt": "2015-01-13T00:32:39.401Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.11.3",
+        "publishedAt": "2015-01-13T03:38:20.643Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.11.4",
+        "publishedAt": "2015-01-13T09:18:35.622Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.0",
+        "publishedAt": "2015-01-13T23:20:43.118Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.1",
+        "publishedAt": "2015-01-14T07:09:45.746Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.2",
+        "publishedAt": "2015-01-14T07:51:22.154Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.3",
+        "publishedAt": "2015-01-14T15:32:32.569Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.4",
+        "publishedAt": "2015-01-15T15:44:21.257Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.5",
+        "publishedAt": "2015-01-15T21:11:49.837Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.12.6",
+        "publishedAt": "2015-01-16T11:55:16.904Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.0",
+        "publishedAt": "2015-01-18T08:34:07.249Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.1",
+        "publishedAt": "2015-01-18T10:43:22.377Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.2",
+        "publishedAt": "2015-01-18T22:03:12.439Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.3",
+        "publishedAt": "2015-01-18T22:08:30.698Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.4",
+        "publishedAt": "2015-01-20T23:30:34.842Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.5",
+        "publishedAt": "2015-01-21T02:40:25.695Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.6",
+        "publishedAt": "2015-01-24T00:17:05.028Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "2.13.7",
+        "publishedAt": "2015-01-24T00:47:14.558Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.0",
+        "publishedAt": "2015-01-28T02:12:04.873Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.1",
+        "publishedAt": "2015-01-28T02:20:44.262Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.2",
+        "publishedAt": "2015-01-28T02:56:29.518Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.3",
+        "publishedAt": "2015-01-28T03:20:36.577Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.4",
+        "publishedAt": "2015-01-28T03:53:06.239Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.5",
+        "publishedAt": "2015-01-28T04:24:48.869Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.6",
+        "publishedAt": "2015-01-28T06:54:20.402Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.7",
+        "publishedAt": "2015-01-28T07:21:34.255Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.8",
+        "publishedAt": "2015-01-28T07:39:34.509Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.9",
+        "publishedAt": "2015-01-28T09:12:01.811Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.10",
+        "publishedAt": "2015-01-28T12:17:55.780Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.11",
+        "publishedAt": "2015-01-28T20:45:57.844Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.12",
+        "publishedAt": "2015-01-28T23:18:47.427Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.13",
+        "publishedAt": "2015-01-28T23:47:25.921Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.14",
+        "publishedAt": "2015-01-29T01:04:37.575Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.15",
+        "publishedAt": "2015-01-29T04:20:23.904Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.0.16",
+        "publishedAt": "2015-01-29T13:21:17.292Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.1.0",
+        "publishedAt": "2015-01-29T23:17:04.703Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.1.1",
+        "publishedAt": "2015-01-30T00:05:43.219Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.2.0",
+        "publishedAt": "2015-01-30T23:18:41.527Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.2.1",
+        "publishedAt": "2015-01-31T10:36:46.450Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.0",
+        "publishedAt": "2015-02-01T05:52:40.242Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.1",
+        "publishedAt": "2015-02-01T07:47:33.327Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.2",
+        "publishedAt": "2015-02-01T14:47:10.915Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.3",
+        "publishedAt": "2015-02-01T23:56:08.996Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.4",
+        "publishedAt": "2015-02-02T10:39:28.769Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.5",
+        "publishedAt": "2015-02-03T09:17:09.106Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.7",
+        "publishedAt": "2015-02-03T11:31:21.344Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.9",
+        "publishedAt": "2015-02-03T23:16:31.805Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.10",
+        "publishedAt": "2015-02-04T12:29:11.508Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.11",
+        "publishedAt": "2015-02-04T21:40:58.980Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.3.12",
+        "publishedAt": "2015-02-04T23:35:40.302Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.4.0",
+        "publishedAt": "2015-02-06T23:46:20.747Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.4.1",
+        "publishedAt": "2015-02-07T08:52:04.472Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.5.0",
+        "publishedAt": "2015-02-08T05:39:23.472Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.5.1",
+        "publishedAt": "2015-02-08T10:07:44.109Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.5.2",
+        "publishedAt": "2015-02-08T10:27:02.718Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.5.3",
+        "publishedAt": "2015-02-08T11:20:43.737Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.0",
+        "publishedAt": "2015-02-12T11:01:05.529Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.1",
+        "publishedAt": "2015-02-13T09:54:24.085Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.2",
+        "publishedAt": "2015-02-13T10:11:32.648Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.3",
+        "publishedAt": "2015-02-14T02:05:08.062Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.4",
+        "publishedAt": "2015-02-14T02:30:50.743Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      },
+      {
+        "version": "3.6.5",
+        "publishedAt": "2015-02-14T12:09:06.939Z",
+        "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+      }
+    ],
+    "deprecated": "6to5 is now 'babel': https://babeljs.io/blog/2015/02/15/not-born-to-die"
+  },
+  "expected": "UP_TO_DATE"
+}

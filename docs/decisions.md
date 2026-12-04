@@ -399,3 +399,28 @@ A run that is still `running` but made no progress for 3 hours is marked
 after it. Progress is `runs.updated_at`, set by each alarm. New columns are
 added to the existing production table by `migrate()`, which tries each
 `ALTER TABLE` and ignores only "duplicate column".
+
+## 36. What the first full run taught the rules
+
+The first complete run (2026-12-03, 22:00 UTC, 12 minutes, 11,857
+subrequests) flagged 372 of 5,921 libraries. Looking at the categories before
+any manual check showed two rules with a design flaw:
+
+- `SOURCE_BROKEN` included every deprecated npm package: 181 of its 233
+  results, and 171 of those already had their last version on cdnjs. A
+  deprecated package isn't stuck. Deprecation is now a line of evidence on
+  whatever the other rules find, and the "a cdnjs latest that's deprecated
+  upstream is mistagged" rule only applies when the package itself isn't
+  deprecated (otherwise every version is).
+- `PRERELEASE_BLOCKING` fired when npm's own `latest` tag points at a
+  prerelease (awesome-qr, brain.js): cdnjs was following npm. Entry 9 also
+  turns out to be wrong in practice: the cdnjs API does report a prerelease as
+  latest in these cases.
+
+Rechecking the 261 affected npm libraries live with the new rules: 178 moved
+from `SOURCE_BROKEN` to `UP_TO_DATE`, 4 from `PRERELEASE_BLOCKING` to
+`UP_TO_DATE`, 3 from `SOURCE_BROKEN` to `MISTAGGED_VERSION`; the rest kept
+their category. Both cases are now fixtures (`6to5`, `awesome-qr`).
+
+These fixes come from reading categories, not from the precision check in
+SPEC §7, which is still to do on the run after this change.

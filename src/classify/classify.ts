@@ -20,13 +20,18 @@ export function classify(
   upstream: Upstream,
   now: number,
 ): Diagnosis {
+  const diagnosis = classifyRules(config, cdnjs, upstream, now);
+  // A deprecated package isn't stuck by itself: most deprecated packages are
+  // fully on cdnjs. It's context for whatever the rules found.
+  if (upstream.found && upstream.deprecated !== undefined) {
+    return { ...diagnosis, evidence: [...diagnosis.evidence, `npm package is deprecated: "${upstream.deprecated}"`] };
+  }
+  return diagnosis;
+}
+
+function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: Upstream, now: number): Diagnosis {
   if (!upstream.found) {
     return result("SOURCE_BROKEN", "high", [`${config.source} target "${config.target}" was not found upstream`]);
-  }
-  if (upstream.deprecated !== undefined) {
-    return result("SOURCE_BROKEN", "high", [
-      `npm package "${config.target}" is deprecated: "${upstream.deprecated}"`,
-    ]);
   }
   if (cdnjs.versions.length === 0) {
     return result("UNKNOWN", "low", ["cdnjs lists no versions for this library"]);
@@ -39,8 +44,10 @@ export function classify(
 
   // MISTAGGED_VERSION
   if (cdnjsLatest !== undefined) {
+    // Only a single bad release counts: when the whole package is deprecated,
+    // every version is, including npm's own latest.
     const deprecated = byVersion.get(cdnjsLatest)?.deprecated;
-    if (deprecated !== undefined) {
+    if (deprecated !== undefined && upstream.deprecated === undefined && cdnjsLatest !== upstream.latest) {
       return result("MISTAGGED_VERSION", "high", [
         `cdnjs latest is ${cdnjsLatest}, which is deprecated upstream: "${deprecated}"`,
         ...(expectedLatest ? [`upstream latest stable is ${expectedLatest}`] : []),
@@ -82,6 +89,8 @@ export function classify(
     cdnjsLatest !== undefined &&
     isValid(cdnjsLatest) &&
     !isStable(cdnjsLatest) &&
+    // When npm's own latest tag is this prerelease, cdnjs is just following it.
+    cdnjsLatest !== upstream.latest &&
     expectedLatest !== undefined &&
     cdnjsLatest !== expectedLatest
   ) {
