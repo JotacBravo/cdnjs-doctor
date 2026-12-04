@@ -101,4 +101,29 @@ describe("routes", () => {
     expect(html).toContain("<code>MISTAGGED_VERSION</code></a></td><td class=\"n\">1</td>");
     expect(html).not.toContain(">mermaid<");
   });
+
+  it.each([
+    ["limit=abc", 50],
+    ["limit=-5", 50],
+    ["limit=0", 1],
+    ["limit=2.5", 50],
+    ["limit=", 50],
+  ])("falls back to a safe limit for %s", async (query, limit) => {
+    expect(await (await get(`/api/libraries?${query}`)).json()).toMatchObject({ limit });
+  });
+
+  it("returns an empty page past the end", async () => {
+    expect(await (await get("/api/libraries?offset=999999999999")).json()).toMatchObject({ total: 3, items: [] });
+  });
+
+  it("decodes names with an encoded slash and still answers 404", async () => {
+    const response = await get("/api/libraries/%40scope%2Fname");
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ error: "not_found" });
+  });
+
+  it("ignores unknown query parameters", async () => {
+    expect((await get("/api/libraries?foo=bar&category=MISTAGGED_VERSION")).status).toBe(200);
+  });
 });
+
