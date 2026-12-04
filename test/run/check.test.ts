@@ -160,6 +160,48 @@ describe("checkLibrary", () => {
     });
   });
 
+  describe("empty newer versions on cdnjs", () => {
+    // cdnjs serves 1.0.0 but also lists 2.0.0 (and a prerelease, which never counts).
+    const cdnjsAbove = { status: 200, body: { version: "1.0.0", versions: ["1.0.0", "2.0.0", "3.0.0-beta.1"] } };
+    const npmBoth = {
+      status: 200,
+      body: {
+        "dist-tags": { latest: "2.0.0" },
+        versions: { "1.0.0": {}, "2.0.0": {} },
+        time: { "1.0.0": "2026-01-01T00:00:00Z", "2.0.0": "2026-06-01T00:00:00Z" },
+      },
+    };
+    const lib: LibraryConfig = { name: "lib", path: "p", autoupdate: { source: "npm", target: "lib", fileMap: [] } };
+
+    it("checks the files of the highest stable version above cdnjs latest", async () => {
+      const { fetch, calls } = router({
+        [`${CDNJS}lib/2.0.0`]: { status: 200, body: { files: [] } },
+        [CDNJS]: cdnjsAbove,
+        [NPM]: npmBoth,
+      });
+      const result = await checkLibrary(lib, deps(fetch));
+
+      expect(calls).toContain(`${CDNJS}lib/2.0.0?fields=files`);
+      expect(result).toMatchObject({ status: "ok", diagnosis: { category: "FILEMAP_NO_MATCH", missing: ["2.0.0"] } });
+    });
+
+    it("leaves the diagnosis alone when that version has files", async () => {
+      const { fetch } = router({
+        [`${CDNJS}lib/2.0.0`]: { status: 200, body: { files: ["lib.js"] } },
+        [CDNJS]: cdnjsAbove,
+        [NPM]: npmBoth,
+      });
+      const result = await checkLibrary(lib, deps(fetch));
+      expect(result.status === "ok" && result.diagnosis.category).not.toBe("FILEMAP_NO_MATCH");
+    });
+
+    it("makes no extra request when nothing stable is above cdnjs latest", async () => {
+      const { fetch, calls } = router({ [CDNJS]: cdnjsCodemirror, [NPM]: npmCodemirror });
+      await checkLibrary(codemirror, deps(fetch));
+      expect(calls).toHaveLength(2);
+    });
+  });
+
   it("defers without any request when the budget can't cover a library", async () => {
     const { fetch, calls } = router({});
     expect(await checkLibrary(codemirror, deps(fetch, { budget: 1 }))).toEqual({ name: "codemirror", status: "deferred" });

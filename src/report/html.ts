@@ -2,7 +2,9 @@ import type { ReportData } from "../coordinator/coordinator";
 
 const CATEGORY_ORDER = [
   "SOURCE_BROKEN",
+  "FILEMAP_NO_MATCH",
   "MISTAGGED_VERSION",
+  "AHEAD_OF_UPSTREAM_LATEST",
   "NON_SEMVER_UPSTREAM",
   "PRERELEASE_BLOCKING",
   "IGNORED_BY_CONFIG",

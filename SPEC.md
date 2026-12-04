@@ -88,16 +88,17 @@ Rules, in the order they run (first match wins; reasons in `docs/decisions.md`):
 
 | Category | Rule |
 |---|---|
-| `SOURCE_BROKEN` | npm package / git repo in `target` not found (a deprecated package is only noted in the evidence) |
-| `MISTAGGED_VERSION` | cdnjs latest is deprecated upstream, or above npm's `latest` tag |
-| `NON_SEMVER_UPSTREAM` | upstream has non-semver releases that look newer than cdnjs latest |
+| `SOURCE_BROKEN` | npm package / git repo in `target` not found or unpublished (a deprecated package is only noted in the evidence) |
+| `FILEMAP_NO_MATCH` | cdnjs lists a stable version above the one it serves, and that version has no files |
+| `MISTAGGED_VERSION` | cdnjs latest is deprecated upstream and ranks above npm's `latest` tag |
+| `AHEAD_OF_UPSTREAM_LATEST` | cdnjs latest is a stable version above npm's `latest` tag, with no deprecation |
+| `NON_SEMVER_UPSTREAM` | upstream has non-semver releases newer than cdnjs latest (bare numbers, dates and hyphen-less prereleases don't count) |
 | `PRERELEASE_BLOCKING` | cdnjs reports a prerelease as latest while a stable release exists, and npm's own `latest` tag isn't that prerelease |
 | `IGNORED_BY_CONFIG` | upstream latest stable matches `ignoreVersions` |
 | `UP_TO_DATE` | no stable release is missing (gaps over a year old, below cdnjs latest, are only listed) |
 | `QUEUE_LAG` | every missing release is younger than 72 h |
 | `SKIPPED_OLDER_RELEASE` | every missing release was published before a version cdnjs already has |
 | `UNKNOWN` | lagging but no rule matched; needs a human |
-| `FILEMAP_NO_MATCH` *(optional, not built)* | new release's files don't match `fileMap` globs |
 
 ## 7. Evaluation
 

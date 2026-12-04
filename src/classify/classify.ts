@@ -31,7 +31,11 @@ export function classify(
 
 function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: Upstream, now: number): Diagnosis {
   if (!upstream.found) {
-    return result("SOURCE_BROKEN", "high", [`${config.source} target "${config.target}" was not found upstream`]);
+    const why =
+      upstream.unpublishedAt === undefined
+        ? `${config.source} target "${config.target}" was not found upstream`
+        : `npm package "${config.target}" was unpublished on ${day(upstream.unpublishedAt)}`;
+    return result("SOURCE_BROKEN", "high", [why]);
   }
   if (cdnjs.versions.length === 0) {
     return result("UNKNOWN", "low", ["cdnjs lists no versions for this library"]);
@@ -42,35 +46,76 @@ function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: 
   const cdnjsLatest = cdnjs.latest ?? max(cdnjs.versions);
   const expectedLatest = latestStable(upstream);
 
-  // MISTAGGED_VERSION
+  // FILEMAP_NO_MATCH: cdnjs created newer versions but found no files for
+  // them, so it keeps serving an older one (PKI.js, modernizr, pnp-config-store).
   if (cdnjsLatest !== undefined) {
-    // Only a single bad release counts: when the whole package is deprecated,
-    // every version is, including npm's own latest.
+    const empty = (cdnjs.emptyVersions ?? []).filter((v) => isStable(v) && compare(v, cdnjsLatest) > 0);
+    const newest = max(empty);
+    if (newest !== undefined) {
+      return result(
+        "FILEMAP_NO_MATCH",
+        "high",
+        [
+          `cdnjs lists ${newest} with no files and keeps serving ${cdnjsLatest}`,
+          "the config's fileMap matches nothing in the newer releases",
+        ],
+        empty.sort((a, b) => compare(b, a)),
+      );
+    }
+  }
+
+  // MISTAGGED_VERSION: a release deprecated upstream that ranks above npm's
+  // own latest (codemirror 6.65.7). A deprecation on an older version is
+  // usually a rename notice, not a mistake (nlp_compromise).
+  if (
+    cdnjsLatest !== undefined &&
+    upstream.deprecated === undefined &&
+    upstream.latest !== undefined &&
+    isValid(upstream.latest) &&
+    isValid(cdnjsLatest) &&
+    compare(cdnjsLatest, upstream.latest) > 0
+  ) {
     const deprecated = byVersion.get(cdnjsLatest)?.deprecated;
-    if (deprecated !== undefined && upstream.deprecated === undefined && cdnjsLatest !== upstream.latest) {
+    if (deprecated !== undefined) {
       return result("MISTAGGED_VERSION", "high", [
         `cdnjs latest is ${cdnjsLatest}, which is deprecated upstream: "${deprecated}"`,
         ...(expectedLatest ? [`upstream latest stable is ${expectedLatest}`] : []),
       ]);
     }
-    if (
-      upstream.latest !== undefined &&
-      isStable(upstream.latest) &&
-      isStable(cdnjsLatest) &&
-      compare(cdnjsLatest, upstream.latest) > 0
-    ) {
-      return result("MISTAGGED_VERSION", "medium", [
-        `cdnjs latest is ${cdnjsLatest}, above npm's latest tag ${upstream.latest}`,
-      ]);
-    }
   }
 
-  // NON_SEMVER_UPSTREAM
+  // AHEAD_OF_UPSTREAM_LATEST: cdnjs serves a line npm doesn't call latest
+  // (a stub major, a "next" line never promoted, a pre-npm version).
+  if (
+    cdnjsLatest !== undefined &&
+    upstream.latest !== undefined &&
+    isStable(upstream.latest) &&
+    isStable(cdnjsLatest) &&
+    compare(cdnjsLatest, upstream.latest) > 0
+  ) {
+    return result("AHEAD_OF_UPSTREAM_LATEST", "medium", [
+      `cdnjs serves ${cdnjsLatest}, above npm's latest tag ${upstream.latest}`,
+      byVersion.has(cdnjsLatest)
+        ? `npm has ${cdnjsLatest} but doesn't tag it latest`
+        : `${cdnjsLatest} isn't on npm`,
+    ]);
+  }
+
+  // NON_SEMVER_UPSTREAM: releases named without three numbers (canvasXpress
+  // "67.5") rank below any valid version on cdnjs. Tags that only look like
+  // versions don't count, nor ones older than what cdnjs serves.
   if (cdnjsLatest !== undefined && isValid(cdnjsLatest)) {
     const latestPrefix = numericPrefix(cdnjsLatest);
+    const servedAt = byVersion.get(cdnjsLatest)?.publishedAt;
     const looksNewer = upstream.versions
-      .map((v) => v.version)
-      .filter((v) => !isValid(v) && comparePrefix(numericPrefix(v), latestPrefix) > 0);
+      .filter(
+        (v) =>
+          !isValid(v.version) &&
+          looksLikeRelease(v.version) &&
+          comparePrefix(numericPrefix(v.version), latestPrefix) > 0 &&
+          (servedAt === undefined || v.publishedAt === undefined || v.publishedAt > servedAt),
+      )
+      .map((v) => v.version);
     if (looksNewer.length > 0) {
       return result(
         "NON_SEMVER_UPSTREAM",
@@ -184,6 +229,18 @@ function classifyRules(config: AutoupdateConfig, cdnjs: CdnjsLibrary, upstream: 
     ],
     missingNames,
   );
+}
+
+/**
+ * A non-semver tag that could be a real release: not a bare number ("4",
+ * "895091"), not a date ("2014-12-13"), not a prerelease written without a
+ * hyphen ("0.5.0rc1").
+ */
+export function looksLikeRelease(tag: string): boolean {
+  if (/^v?\d+$/.test(tag)) return false;
+  if (/^\d{4}[-.]\d{1,2}[-.]\d{1,2}$/.test(tag)) return false;
+  if (/(alpha|beta|rc|pre|dev|snapshot|canary|nightly|next)/i.test(tag)) return false;
+  return /^v?\d+\.\d+/.test(tag);
 }
 
 function result(

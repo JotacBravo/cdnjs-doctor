@@ -1,8 +1,8 @@
 import { classify } from "../classify/classify";
-import { max } from "../classify/semver";
-import type { Upstream } from "../classify/types";
+import { compare, isStable, max } from "../classify/semver";
+import type { CdnjsLibrary, Upstream } from "../classify/types";
 import type { LibraryConfig } from "../packages/parse";
-import { fetchCdnjsLibrary } from "../sources/cdnjs";
+import { fetchCdnjsLibrary, fetchCdnjsVersionFiles } from "../sources/cdnjs";
 import { fetchGitTags, UnsupportedSourceError } from "../sources/github";
 import { BodyTooLargeError, BudgetExceededError, HttpError, InvalidResponseError } from "../sources/http";
 import { fetchNpmPackage, MAX_NPM_BYTES } from "../sources/npm";
@@ -22,7 +22,14 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
 
   let source: Source = "cdnjs";
   try {
-    const cdnjs = (await fetchCdnjsLibrary(deps.http, name)) ?? { latest: null, versions: [] };
+    const cdnjs: CdnjsLibrary = (await fetchCdnjsLibrary(deps.http, name)) ?? { latest: null, versions: [] };
+    // cdnjs serving something below a stable version it lists usually means
+    // that version has no files. One extra request checks the highest one.
+    const above = cdnjs.latest === null ? undefined : newestStableAbove(cdnjs.versions, cdnjs.latest);
+    if (above !== undefined) {
+      const files = await fetchCdnjsVersionFiles(deps.http, name, above);
+      if (files !== null && files.length === 0) cdnjs.emptyVersions = [above];
+    }
 
     let upstream: Upstream;
     let cacheUpdate: { key: string; value: CachedUpstream } | undefined;
@@ -64,6 +71,10 @@ export async function checkLibrary(library: LibraryConfig, deps: RunDeps): Promi
     if (error instanceof BudgetExceededError) return { name, status: "deferred" };
     return { name, status: "error", error: toCheckError(error, source) };
   }
+}
+
+function newestStableAbove(versions: string[], latest: string): string | undefined {
+  return max(versions.filter((v) => isStable(v) && compare(v, latest) > 0));
 }
 
 function upstreamLatest(upstream: Upstream): string | null {

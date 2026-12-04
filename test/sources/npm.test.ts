@@ -90,9 +90,9 @@ describe("fetchNpmPackage with a size cap", () => {
 });
 
 describe("toUpstream", () => {
-  it("treats a fully unpublished package as not found", () => {
+  it("treats a fully unpublished package as not found, with the date", () => {
     const body = { name: "x", time: { created: "2020-01-01T00:00:00Z", unpublished: { time: "2021-01-01T00:00:00Z" } } };
-    expect(toUpstream(body, "u")).toEqual({ found: false });
+    expect(toUpstream(body, "u")).toEqual({ found: false, unpublishedAt: Date.parse("2021-01-01T00:00:00Z") });
   });
 
   it("marks the package deprecated when its latest version is", () => {

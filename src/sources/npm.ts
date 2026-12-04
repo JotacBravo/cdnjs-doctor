@@ -85,7 +85,11 @@ export function toUpstream(body: unknown, url: string): Upstream {
   const distTags = isRecord(body["dist-tags"]) ? body["dist-tags"] : {};
 
   // A fully unpublished package keeps a `time.unpublished` entry and no versions.
-  if (Object.keys(versions).length === 0) return { found: false };
+  if (Object.keys(versions).length === 0) {
+    const unpublished = isRecord(time.unpublished) ? time.unpublished.time : undefined;
+    const at = typeof unpublished === "string" ? Date.parse(unpublished) : NaN;
+    return Number.isNaN(at) ? { found: false } : { found: false, unpublishedAt: at };
+  }
 
   const list: UpstreamVersion[] = Object.entries(versions).map(([version, meta]) => {
     const published = typeof time[version] === "string" ? Date.parse(time[version]) : NaN;

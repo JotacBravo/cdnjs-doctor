@@ -11,6 +11,8 @@ export interface CdnjsLibrary {
   /** The API's `version` field: the highest stable version, not the highest overall. */
   latest: string | null;
   versions: string[];
+  /** Versions listed on cdnjs that turned out to have no files (checked one by one). */
+  emptyVersions?: string[];
 }
 
 export interface UpstreamVersion {
@@ -22,7 +24,7 @@ export interface UpstreamVersion {
 }
 
 export type Upstream =
-  | { found: false }
+  | { found: false; /** Epoch ms, when npm says the whole package was unpublished. */ unpublishedAt?: number }
   | {
       found: true;
       versions: UpstreamVersion[];
@@ -41,6 +43,8 @@ export type Category =
   | "IGNORED_BY_CONFIG"
   | "SOURCE_BROKEN"
   | "SKIPPED_OLDER_RELEASE"
+  | "FILEMAP_NO_MATCH"
+  | "AHEAD_OF_UPSTREAM_LATEST"
   | "UNKNOWN";
 
 export type Confidence = "high" | "medium" | "low";

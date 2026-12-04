@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchCdnjsLibrary } from "../../src/sources/cdnjs";
+import { fetchCdnjsLibrary, fetchCdnjsVersionFiles } from "../../src/sources/cdnjs";
 import canvasXpress from "../fixtures/http/cdnjs-canvasXpress.json";
 import notFound from "../fixtures/http/cdnjs-not-found.json";
 import { replay } from "../helpers/recorded";
@@ -40,5 +40,19 @@ describe("fetchCdnjsLibrary", () => {
   it("fails on an unexpected status", async () => {
     const { client } = replay([{ status: 400, body: { error: true } }]);
     await expect(fetchCdnjsLibrary(client, "x")).rejects.toMatchObject({ name: "HttpError", status: 400 });
+  });
+});
+
+describe("fetchCdnjsVersionFiles", () => {
+  it("returns the file list, empty when the fileMap matched nothing", async () => {
+    const { client, seen } = replay([{ status: 200, body: { files: [] } }, { status: 200, body: { files: ["a.js"] } }]);
+    expect(await fetchCdnjsVersionFiles(client, "PKI.js", "3.2.5")).toEqual([]);
+    expect(await fetchCdnjsVersionFiles(client, "PKI.js", "1.2.1")).toEqual(["a.js"]);
+    expect(seen[0]?.url).toBe("https://api.cdnjs.com/libraries/PKI.js/3.2.5?fields=files");
+  });
+
+  it("returns null for a version cdnjs doesn't have", async () => {
+    const { client } = replay([notFound]);
+    expect(await fetchCdnjsVersionFiles(client, "x", "9.9.9")).toBeNull();
   });
 });

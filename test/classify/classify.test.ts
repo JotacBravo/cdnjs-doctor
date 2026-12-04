@@ -8,6 +8,10 @@ import mermaidSkipped from "../fixtures/cases/mermaid-skipped-older-release.json
 import mermaidUpToDate from "../fixtures/cases/mermaid-up-to-date.json";
 import sixToFive from "../fixtures/cases/6to5-deprecated-up-to-date.json";
 import awesomeQr from "../fixtures/cases/awesome-qr-prerelease-latest.json";
+import carbon from "../fixtures/cases/carbon-components-ahead-of-npm-latest.json";
+import nlpCompromise from "../fixtures/cases/nlp-compromise-renamed-empty.json";
+import pnpConfigStore from "../fixtures/cases/pnp-config-store-filemap-empty.json";
+import tablefilter from "../fixtures/cases/tablefilter-legacy-version.json";
 
 /** Shape of test/fixtures/cases/*.json: dates as ISO strings, like the sources. */
 interface Case {
@@ -42,7 +46,10 @@ function run(c: Case) {
 }
 
 describe("real cases", () => {
-  const cases = [canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped, mermaidUpToDate, sixToFive, awesomeQr] as Case[];
+  const cases = [
+    canvasxpress, codemirror, mermaidFileLimit, mermaidSkipped, mermaidUpToDate, sixToFive, awesomeQr,
+    carbon, nlpCompromise, pnpConfigStore, tablefilter,
+  ] as Case[];
 
   it.each(cases.map((c) => [`${c.library} -> ${c.expected}`, c] as const))("%s", (_, c) => {
     const d = run(c);
@@ -135,11 +142,11 @@ describe("rules", () => {
     expect(d.evidence).toContain('npm package is deprecated: "use other"');
   });
 
-  it("MISTAGGED_VERSION (medium) when cdnjs latest is above npm's latest tag", () => {
+  it("AHEAD_OF_UPSTREAM_LATEST when cdnjs latest is above npm's latest tag", () => {
     const d = check(
       { latest: "9.0.0", versions: ["1.0.0", "9.0.0"] },
       { found: true, latest: "1.0.0", versions: [v("1.0.0", 100), v("9.0.0", 50)] },
-      "MISTAGGED_VERSION",
+      "AHEAD_OF_UPSTREAM_LATEST",
     );
     expect(d.confidence).toBe("medium");
   });
@@ -309,5 +316,71 @@ describe("isIgnored", () => {
 
   it("matches nothing without patterns", () => {
     expect(isIgnored("1.0.0")).toBe(false);
+  });
+});
+
+// From the evaluation of the 2026-12-04 run (docs/evaluation.md). npm cases use
+// recorded data (fixtures above); git cases use the tag names and dates read
+// off each project's GitHub tags page.
+describe("evaluation regressions", () => {
+  const NOW = Date.parse("2026-12-04T06:00:00Z");
+  const git: AutoupdateConfig = { source: "git", target: "https://github.com/o/r.git" };
+  const tags = (list: [string, string][]): Upstream => ({
+    found: true,
+    versions: list.map(([version, date]) => ({ version, publishedAt: Date.parse(date) })),
+  });
+
+  it("pnp-config-store: newer versions on cdnjs with no files -> FILEMAP_NO_MATCH", () => {
+    const d = run(pnpConfigStore as Case);
+    expect(d.evidence[0]).toBe("cdnjs lists 2.15.0 with no files and keeps serving 1.3.11");
+    expect(d.missing).toEqual(["2.15.0"]);
+  });
+
+  it("nlp_compromise: a rename notice on old versions is not a mistag", () => {
+    expect(run(nlpCompromise as Case).category).not.toBe("MISTAGGED_VERSION");
+  });
+
+  it("tablefilter: says the version cdnjs serves isn't on npm", () => {
+    expect(run(tablefilter as Case).evidence.join("\n")).toContain("2.5.0 isn't on npm");
+  });
+
+  it("modernizr: empty newer versions win over skipped older ones", () => {
+    const d = classify(
+      git,
+      { latest: "2.8.3", versions: ["2.8.3", "3.10.0", "3.13.1"], emptyVersions: ["3.13.1"] },
+      tags([["2.8.3", "2014-07-24T00:00:00Z"], ["3.9.1", "2020-02-17T00:00:00Z"], ["3.10.0", "2020-04-07T00:00:00Z"], ["3.13.1", "2024-08-06T00:00:00Z"]]),
+      NOW,
+    );
+    expect(d.category).toBe("FILEMAP_NO_MATCH");
+  });
+
+  it("PKI.js: the aliases v3/v4 don't count; empty 3.2.5 explains it", () => {
+    const d = classify(
+      git,
+      { latest: "1.2.1", versions: ["1.2.1", "2.4.0", "3.2.5"], emptyVersions: ["3.2.5"] },
+      tags([["1.2.1", "2016-01-01T00:00:00Z"], ["3.2.5", "2025-03-12T00:00:00Z"], ["3", "2026-10-21T00:00:00Z"], ["4", "2026-10-27T00:00:00Z"], ["4.0.1", "2026-10-27T00:00:00Z"]]),
+      NOW,
+    );
+    expect(d.category).toBe("FILEMAP_NO_MATCH");
+  });
+
+  it.each([
+    ["alertify.js: prereleases without a hyphen", "0.3.11", [["0.3.11", "2013-10-09T00:00:00Z"], ["0.4.0rc1", "2013-02-17T00:00:00Z"], ["0.5.0rc1", "2014-03-22T00:00:00Z"]]],
+    ["classlist: date tags", "1.2.20180112", [["1.2.20180112", "2018-01-12T00:00:00Z"], ["2014-12-13", "2014-12-13T00:00:00Z"], ["2014-07-23", "2014-07-24T00:00:00Z"]]],
+    ["zoomooz: an old two-part tag", "1.1.6", [["1.1.6", "2013-03-02T00:00:00Z"], ["1.05", "2013-02-22T00:00:00Z"]]],
+    ["vtt.js: a stray numeric tag", "0.13.0", [["0.13.0", "2016-12-01T00:00:00Z"], ["895091", "2015-01-01T00:00:00Z"]]],
+  ] as const)("not NON_SEMVER_UPSTREAM: %s", (_, latest, list) => {
+    const d = classify(git, { latest, versions: [latest] }, tags(list.map(([v, t]) => [v, t])), NOW);
+    expect(d.category).toBe("UP_TO_DATE");
+  });
+
+  it("SOURCE_BROKEN says when an npm package was unpublished", () => {
+    const d = classify(
+      { source: "npm", target: "tsparticles-path-polygon" },
+      { latest: "2.12.0", versions: ["2.12.0"] },
+      { found: false, unpublishedAt: Date.parse("2026-02-03T08:16:53Z") },
+      NOW,
+    );
+    expect(d.evidence).toEqual(['npm package "tsparticles-path-polygon" was unpublished on 2026-02-03']);
   });
 });

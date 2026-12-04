@@ -29,3 +29,26 @@ export async function fetchCdnjsLibrary(client: HttpClient, name: string): Promi
   }
   return { latest: typeof version === "string" ? version : null, versions };
 }
+
+/**
+ * Files cdnjs has for one version, or null if the version isn't there. An
+ * empty list means cdnjs created the version but its fileMap matched nothing.
+ */
+export async function fetchCdnjsVersionFiles(client: HttpClient, name: string, version: string): Promise<string[] | null> {
+  const url = `${CDNJS_API}/libraries/${encodeURIComponent(name)}/${encodeURIComponent(version)}?fields=files`;
+  const response = await request(client, url, { accept: "application/json" });
+  if (response.status === 404) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new HttpError(url, response.status, 1);
+  }
+  const body = await readJson(response);
+  const files = typeof body === "object" && body !== null ? (body as Record<string, unknown>).files : undefined;
+  if (!Array.isArray(files) || !files.every((f) => typeof f === "string")) {
+    throw new InvalidResponseError(url, "files is not a list of strings");
+  }
+  return files;
+}

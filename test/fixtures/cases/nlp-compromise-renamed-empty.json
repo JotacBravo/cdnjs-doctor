@@ -1,0 +1,589 @@
+{
+  "library": "nlp_compromise",
+  "source": "docs/evaluation.md",
+  "notes": "Renamed to compromise; 7.0.0 is on cdnjs with no files. Its old versions carry a rename notice, which is not a mistag. Evaluation row 3. Data fetched 2026-12-04.",
+  "now": "2026-12-04T06:00:00.000Z",
+  "config": {
+    "source": "npm",
+    "target": "nlp_compromise",
+    "fileMap": [
+      {
+        "basePath": "builds",
+        "files": [
+          "**/*"
+        ]
+      }
+    ]
+  },
+  "cdnjs": {
+    "latest": "6.5.5",
+    "versions": [
+      "7.0.0",
+      "7.0.0-alpha5",
+      "7.0.0-alpha4",
+      "7.0.0-alpha3",
+      "7.0.0-alpha2",
+      "7.0.0-alpha1",
+      "6.5.5",
+      "6.5.4",
+      "6.5.3",
+      "6.5.2",
+      "6.5.1",
+      "6.5.0",
+      "6.4.7",
+      "6.4.6",
+      "6.4.5",
+      "6.4.4",
+      "6.4.2",
+      "6.4.1",
+      "6.3.1",
+      "6.3.0",
+      "6.2.1",
+      "6.2.0",
+      "6.1.4",
+      "6.1.3",
+      "6.1.2",
+      "6.1.1",
+      "5.2.0",
+      "5.1.0",
+      "4.12.1",
+      "4.12.0",
+      "4.11.1",
+      "4.11.0",
+      "4.10.6",
+      "4.10.5",
+      "4.10.4",
+      "4.10.3",
+      "4.10.1",
+      "4.9.2",
+      "4.9.1",
+      "4.9.0",
+      "4.8.2",
+      "4.6.3",
+      "4.6.2",
+      "4.6.1",
+      "4.5.1",
+      "4.5.0",
+      "4.3.4",
+      "4.3.1",
+      "4.3.0",
+      "4.2.4",
+      "4.2.3",
+      "4.2.2",
+      "4.2.1",
+      "4.2.0",
+      "4.1.2",
+      "3.0.8",
+      "3.0.6",
+      "3.0.5",
+      "3.0.4",
+      "3.0.3",
+      "3.0.2",
+      "3.0.1",
+      "3.0.0",
+      "2.0.3",
+      "2.0.2",
+      "2.0.1",
+      "2.0.0"
+    ],
+    "emptyVersions": [
+      "7.0.0"
+    ]
+  },
+  "upstream": {
+    "found": true,
+    "latest": "7.0.0",
+    "versions": [
+      {
+        "version": "0.0.6",
+        "publishedAt": "2014-04-21T19:35:30.962Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.0.7",
+        "publishedAt": "2014-05-11T15:52:34.532Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.0.9",
+        "publishedAt": "2014-05-23T14:32:35.650Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.1.0",
+        "publishedAt": "2014-05-24T00:51:24.708Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.1.1",
+        "publishedAt": "2014-05-24T13:02:19.457Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.1.2",
+        "publishedAt": "2014-05-25T12:30:37.902Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.1.3",
+        "publishedAt": "2014-06-12T01:31:32.162Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.1.4",
+        "publishedAt": "2014-07-29T17:32:41.933Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.2.0",
+        "publishedAt": "2014-11-07T23:39:24.236Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.2.1",
+        "publishedAt": "2014-11-15T00:36:42.840Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.2.2",
+        "publishedAt": "2014-11-15T00:59:59.182Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.2.3",
+        "publishedAt": "2015-01-06T17:15:26.468Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.0",
+        "publishedAt": "2015-01-08T12:47:27.637Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.1",
+        "publishedAt": "2015-01-14T14:01:22.804Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.4",
+        "publishedAt": "2015-03-03T04:04:59.160Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.5",
+        "publishedAt": "2015-03-30T01:49:28.889Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.6",
+        "publishedAt": "2015-04-04T21:57:25.925Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.7",
+        "publishedAt": "2015-04-13T02:11:07.495Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.8",
+        "publishedAt": "2015-04-15T00:15:05.258Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.9",
+        "publishedAt": "2015-04-15T02:35:41.564Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.3.10",
+        "publishedAt": "2015-04-29T03:59:27.372Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.4.0",
+        "publishedAt": "2015-05-03T02:12:59.571Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.5.0",
+        "publishedAt": "2015-05-10T22:18:13.984Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.5.1",
+        "publishedAt": "2015-05-10T22:19:49.118Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "0.5.2",
+        "publishedAt": "2015-05-10T22:24:21.232Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.0.0",
+        "publishedAt": "2015-05-19T01:41:21.690Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.0",
+        "publishedAt": "2015-05-28T22:20:49.497Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.1",
+        "publishedAt": "2015-05-29T00:56:00.801Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.2",
+        "publishedAt": "2015-05-29T02:04:26.743Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.3",
+        "publishedAt": "2015-08-04T00:33:14.444Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.4",
+        "publishedAt": "2015-09-28T13:57:47.393Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "1.1.5",
+        "publishedAt": "2015-11-24T16:50:31.337Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "2.0.0",
+        "publishedAt": "2016-01-07T19:11:02.240Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "2.0.1",
+        "publishedAt": "2016-01-07T19:41:31.244Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "2.0.2",
+        "publishedAt": "2016-01-27T17:46:24.382Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "2.0.3",
+        "publishedAt": "2016-02-03T21:39:54.667Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.0",
+        "publishedAt": "2016-02-04T17:07:34.149Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.1",
+        "publishedAt": "2016-02-04T17:25:55.648Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.2",
+        "publishedAt": "2016-02-07T15:43:07.187Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.3",
+        "publishedAt": "2016-02-14T02:49:56.585Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.4",
+        "publishedAt": "2016-02-19T18:28:44.599Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.5",
+        "publishedAt": "2016-02-24T18:09:44.415Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.6",
+        "publishedAt": "2016-02-25T23:31:33.269Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "3.0.8",
+        "publishedAt": "2016-02-26T01:29:29.152Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.1.2",
+        "publishedAt": "2016-03-09T17:41:55.090Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.2.0",
+        "publishedAt": "2016-03-13T21:18:13.541Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.2.1",
+        "publishedAt": "2016-03-13T22:00:36.464Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.2.2",
+        "publishedAt": "2016-03-17T19:29:17.904Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.2.3",
+        "publishedAt": "2016-03-17T19:46:20.284Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.2.4",
+        "publishedAt": "2016-03-17T20:01:41.398Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.3.0",
+        "publishedAt": "2016-03-17T22:08:24.848Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.3.1",
+        "publishedAt": "2016-03-17T22:13:57.539Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.3.4",
+        "publishedAt": "2016-03-18T20:11:56.038Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.5.0",
+        "publishedAt": "2016-03-21T23:13:25.019Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.5.1",
+        "publishedAt": "2016-04-01T19:16:56.955Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.6.1",
+        "publishedAt": "2016-04-08T02:28:13.145Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.6.2",
+        "publishedAt": "2016-04-13T19:20:55.810Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.6.3",
+        "publishedAt": "2016-04-14T14:09:02.361Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.8.2",
+        "publishedAt": "2016-04-20T18:56:12.083Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.9.0",
+        "publishedAt": "2016-04-26T19:36:24.686Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.9.1",
+        "publishedAt": "2016-04-29T15:49:04.905Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.9.2",
+        "publishedAt": "2016-04-29T16:23:27.978Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.10.1",
+        "publishedAt": "2016-04-29T21:11:07.622Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.10.3",
+        "publishedAt": "2016-05-01T18:05:04.968Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.10.4",
+        "publishedAt": "2016-05-04T15:52:47.141Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.10.5",
+        "publishedAt": "2016-05-06T16:30:07.581Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.10.6",
+        "publishedAt": "2016-05-17T14:01:32.295Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.11.0",
+        "publishedAt": "2016-05-27T18:33:19.994Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.11.1",
+        "publishedAt": "2016-05-27T20:28:46.967Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.12.0",
+        "publishedAt": "2016-05-27T20:39:31.824Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "4.12.1",
+        "publishedAt": "2016-05-28T16:25:04.848Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "5.1.0",
+        "publishedAt": "2016-05-31T20:33:41.180Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "5.2.0",
+        "publishedAt": "2016-06-02T14:50:32.655Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.1.1",
+        "publishedAt": "2016-06-06T20:46:37.071Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.1.2",
+        "publishedAt": "2016-06-06T22:10:39.239Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.1.3",
+        "publishedAt": "2016-06-14T19:03:14.121Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.1.4",
+        "publishedAt": "2016-06-15T00:08:42.090Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.2.0",
+        "publishedAt": "2016-06-15T21:45:03.653Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.2.1",
+        "publishedAt": "2016-06-15T22:27:28.197Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.3.0",
+        "publishedAt": "2016-06-21T00:39:55.425Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.3.1",
+        "publishedAt": "2016-06-22T00:46:39.167Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.1",
+        "publishedAt": "2016-06-29T04:31:35.038Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.2",
+        "publishedAt": "2016-07-04T21:23:07.131Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.4",
+        "publishedAt": "2016-07-04T21:52:59.594Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.5",
+        "publishedAt": "2016-07-04T23:41:18.447Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.6",
+        "publishedAt": "2016-07-05T00:47:04.607Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.4.7",
+        "publishedAt": "2016-07-06T14:41:34.817Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.5.0",
+        "publishedAt": "2016-07-07T15:21:56.693Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.5.1",
+        "publishedAt": "2016-10-06T13:28:59.329Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.5.2",
+        "publishedAt": "2016-10-18T17:42:49.047Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.5.3",
+        "publishedAt": "2016-10-19T15:03:48.679Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "7.0.0-alpha1",
+        "publishedAt": "2016-11-17T18:06:06.631Z"
+      },
+      {
+        "version": "7.0.0-alpha2",
+        "publishedAt": "2016-12-01T18:18:31.313Z"
+      },
+      {
+        "version": "7.0.0-alpha3",
+        "publishedAt": "2016-12-14T14:15:08.374Z"
+      },
+      {
+        "version": "7.0.0-alpha4",
+        "publishedAt": "2016-12-17T00:41:14.871Z"
+      },
+      {
+        "version": "7.0.0-alpha5",
+        "publishedAt": "2016-12-20T17:46:29.427Z"
+      },
+      {
+        "version": "6.5.4",
+        "publishedAt": "2017-08-22T19:14:17.644Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "6.5.5",
+        "publishedAt": "2017-08-22T19:17:15.152Z",
+        "deprecated": "nlp_compromise has been renamed to 'compromise', please update"
+      },
+      {
+        "version": "7.0.0",
+        "publishedAt": "2018-10-26T17:13:40.243Z"
+      }
+    ]
+  },
+  "expected": "FILEMAP_NO_MATCH"
+}

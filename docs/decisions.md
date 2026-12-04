@@ -424,3 +424,41 @@ their category. Both cases are now fixtures (`6to5`, `awesome-qr`).
 
 These fixes come from reading categories, not from the precision check in
 SPEC §7, which is still to do on the run after this change.
+
+## 37. Rule changes from the first evaluation
+
+The evaluation (docs/evaluation.md) found 23 of 30 flagged libraries really
+stuck, but the cause was right for only 10. Changes, each with tests built
+from the evaluated rows:
+
+- **`FILEMAP_NO_MATCH`, first form.** The most common real cause (10 of 23)
+  was a `fileMap` that matches nothing in newer releases. One form is cheap to
+  see: cdnjs lists a stable version above the one it serves, and that version
+  has no files. When a library has a stable version above cdnjs latest, the
+  check asks the cdnjs API for that version's files (one request; about 3% of
+  libraries, roughly 180 requests a run). The classifier gets the result as
+  `cdnjs.emptyVersions` and stays pure. It runs before the rules about what
+  cdnjs serves as latest. The other form, versions that never reach cdnjs
+  because the files aren't there, needs upstream file lists and is a separate
+  step.
+- **`MISTAGGED_VERSION` only with proof of a mistake**: a release deprecated
+  upstream that ranks above npm's `latest`. A deprecation on an older version
+  is usually a rename notice (nlp_compromise).
+- **`AHEAD_OF_UPSTREAM_LATEST`** for cdnjs serving a stable line above npm's
+  `latest` without a deprecation: a stub major (carbon-components), a `next`
+  line never promoted (cosmicjs), a version npm never had (tablefilter). These
+  were half-right as `MISTAGGED_VERSION`; they're real, but not mistakes.
+- **`NON_SEMVER_UPSTREAM` ignores tags that only look like versions**: bare
+  numbers (`4`, `895091`), dates (`2014-12-13`), prereleases without a hyphen
+  (`0.5.0rc1`), and tags published before the version cdnjs serves (`1.05`).
+  4 of its 5 evaluated rows were false positives for these reasons;
+  canvasXpress (the original case) still matches.
+- **`SOURCE_BROKEN` says "unpublished on <date>"** when npm records it, instead
+  of "not found".
+
+Not changed: `SOURCE_BROKEN` still flags projects that simply stopped (3 of 12
+rows). Telling a renamed project from a dead one needs a successor to look for,
+which the data doesn't give.
+
+These rules were tuned on the evaluated sample, so their precision has to be
+measured again on a new sample from a later run, not on the same 30.
